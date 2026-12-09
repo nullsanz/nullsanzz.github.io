@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Compass,
+  Eye,
+  EyeOff,
   FileText,
   Layers,
   MapPin,
@@ -21,11 +19,13 @@ import { PROFILE_INFO } from '../data/portfolioData';
 import type { Lang, ZoneId } from '../data/portfolioData';
 import { ORDERED_ZONES, ZONE_WAYPOINTS } from '../scene3d/navigation';
 import type { DpadVector } from '../scene3d/WorldScene';
+import { VirtualJoystick } from './VirtualJoystick';
 import { ZoneIcon } from './ZoneIcon';
 
 interface HudOverlayProps {
   lang: Lang;
   nightMode: boolean;
+  forceOpenRoof: boolean;
   currentLocation: string;
   nearbyZone: ZoneId | null;
   hoveredZone: ZoneId | null;
@@ -34,6 +34,7 @@ interface HudOverlayProps {
   hasInteracted: boolean;
   onToggleLang: () => void;
   onToggleNight: () => void;
+  onToggleRoof: () => void;
   onOpenCreator: () => void;
   onSwitchTo2D: () => void;
   onFastTravel: (zoneId: ZoneId) => void;
@@ -52,6 +53,7 @@ function formatClock(): string {
 export function HudOverlay({
   lang,
   nightMode,
+  forceOpenRoof,
   currentLocation,
   nearbyZone,
   hoveredZone,
@@ -60,6 +62,7 @@ export function HudOverlay({
   hasInteracted,
   onToggleLang,
   onToggleNight,
+  onToggleRoof,
   onOpenCreator,
   onSwitchTo2D,
   onFastTravel,
@@ -75,16 +78,6 @@ export function HudOverlay({
   }, []);
 
   const isId = lang === 'id';
-
-  const makePadProps = (x: number, z: number) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      onDpadChange({ x, z });
-    },
-    onPointerUp: () => onDpadChange({ x: 0, z: 0 }),
-    onPointerLeave: () => onDpadChange({ x: 0, z: 0 }),
-    onPointerCancel: () => onDpadChange({ x: 0, z: 0 }),
-  });
 
   const nearbyMeta = nearbyZone ? ZONE_WAYPOINTS[nearbyZone] : null;
   const hoveredMeta = hoveredZone ? ZONE_WAYPOINTS[hoveredZone] : null;
@@ -232,55 +225,36 @@ export function HudOverlay({
         )
       )}
 
-      {/* BOTTOM-LEFT: Compact Hold D-Pad for mobile & mouse walking */}
-      <div
-        className="fixed bottom-[78px] left-3 z-20 grid grid-cols-3 gap-1 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] select-none touch-none opacity-90 sm:opacity-85"
-        aria-label={isId ? 'Kendali arah jalan' : 'Movement D-pad'}
-      >
-        <div />
-        <button
-          type="button"
-          {...makePadProps(0, -1)}
-          className="rounded-lg border-2 border-black bg-white/95 active:bg-[#4ECDC4] flex items-center justify-center nb-shadow-sm cursor-pointer"
-          aria-label="Move up"
-        >
-          <ArrowUp className="w-3.5 h-3.5" />
-        </button>
-        <div />
-        <button
-          type="button"
-          {...makePadProps(-1, 0)}
-          className="rounded-lg border-2 border-black bg-white/95 active:bg-[#4ECDC4] flex items-center justify-center nb-shadow-sm cursor-pointer"
-          aria-label="Move left"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-        </button>
-        <div className="rounded-lg border-2 border-black/30 bg-white/60 flex items-center justify-center text-[9px] font-black text-zinc-600">
-          3D
-        </div>
-        <button
-          type="button"
-          {...makePadProps(1, 0)}
-          className="rounded-lg border-2 border-black bg-white/95 active:bg-[#4ECDC4] flex items-center justify-center nb-shadow-sm cursor-pointer"
-          aria-label="Move right"
-        >
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-        <div />
-        <button
-          type="button"
-          {...makePadProps(0, 1)}
-          className="rounded-lg border-2 border-black bg-white/95 active:bg-[#4ECDC4] flex items-center justify-center nb-shadow-sm cursor-pointer"
-          aria-label="Move down"
-        >
-          <ArrowDown className="w-3.5 h-3.5" />
-        </button>
-        <div />
+      {/* BOTTOM-LEFT: Smooth 360° Virtual Analog Joystick */}
+      <div className="fixed bottom-[78px] left-3 z-20">
+        <VirtualJoystick
+          onChange={onDpadChange}
+          ariaLabel={isId ? 'Analog arah jalan 360 derajat' : '360-degree movement analog stick'}
+        />
       </div>
 
-      {/* BOTTOM-RIGHT STACK: Compact Camera Controls + WhatsApp Direct CTA */}
+      {/* BOTTOM-RIGHT STACK: Compact Camera & Roof Controls + WhatsApp Direct CTA */}
       <div className="fixed bottom-[78px] right-3 z-20 flex flex-col items-end gap-2">
         <div className="flex flex-col gap-1 bg-[#FFFDF7]/92 backdrop-blur-sm border-2 border-black rounded-xl p-1 nb-shadow-sm">
+          <button
+            type="button"
+            onClick={onToggleRoof}
+            className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+              forceOpenRoof ? 'bg-[#4ECDC4]' : 'hover:bg-[#FFE66D]'
+            }`}
+            title={
+              forceOpenRoof
+                ? isId
+                  ? 'Atap Terbuka (Klik untuk Otomatis)'
+                  : 'Roof Open (Click for Auto)'
+                : isId
+                  ? 'Intip Dalam Rumah (Buka Atap)'
+                  : 'Peek Inside Studio (Open Roof)'
+            }
+            aria-label="Toggle roof cutaway"
+          >
+            {forceOpenRoof ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => onCameraAction('zoomIn')}

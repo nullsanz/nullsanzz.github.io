@@ -24,10 +24,12 @@ import {
   TerminalStation,
 } from './props/InteriorProps';
 import { TrafficCars } from './props/TrafficCars';
+import { StudioHouseUpper } from './props/StudioHouseUpper';
 
 interface StudioEnvironmentProps {
   lang: Lang;
   nightMode: boolean;
+  isRoofCutaway: boolean;
   activeZone: ZoneId | null;
   nearbyZone: ZoneId | null;
   playerPosRef: MutableRefObject<Vec2>;
@@ -42,6 +44,7 @@ const ROAD_DASHES = Array.from({ length: 34 }, (_, i) => -66 + i * 4);
 export function StudioEnvironment({
   lang,
   nightMode,
+  isRoofCutaway,
   activeZone,
   nearbyZone,
   playerPosRef,
@@ -340,6 +343,9 @@ export function StudioEnvironment({
       </mesh>
 
       <EntranceDecor pbr={pbr} />
+
+      {/* Full Upper Story + Pitched Shingled Roof (Auto-Cutaway when inside studio) */}
+      <StudioHouseUpper pbr={pbr} nightMode={nightMode} isCutaway={isRoofCutaway} />
 
       {nightMode && (
         <>

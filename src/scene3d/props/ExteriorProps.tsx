@@ -592,25 +592,74 @@ export function NeighborhoodPerimeter({
   );
 
   const neighborBuildings = [
-    { pos: [-22, 0, -14] as [number, number, number], size: [9, 6.2, 7] as [number, number, number], wall: '#f1e4cf', roof: '#c96d53' },
-    { pos: [22, 0, -13] as [number, number, number], size: [8.5, 5.6, 7.5] as [number, number, number], wall: '#e2ecf5', roof: '#5b7fa6' },
-    { pos: [-2, 0, -24] as [number, number, number], size: [12, 7.2, 8] as [number, number, number], wall: '#f6ebd9', roof: '#d97757' },
-    { pos: [16, 0, -25] as [number, number, number], size: [9, 6.4, 7] as [number, number, number], wall: '#e8efe2', roof: '#5c8c61' },
-    { pos: [-20, 0, 20] as [number, number, number], size: [10, 5.8, 7] as [number, number, number], wall: '#f3e5d0', roof: '#8b5a2b' },
-    { pos: [2, 0, 22] as [number, number, number], size: [11, 6.6, 7.5] as [number, number, number], wall: '#e9eef6', roof: '#475569' },
-    { pos: [21, 0, 20] as [number, number, number], size: [9.5, 5.4, 7] as [number, number, number], wall: '#f5e8dc', roof: '#d97706' },
+    { pos: [-22, 0, -14] as [number, number, number], size: [9, 5.2, 7] as [number, number, number], wall: '#f1e4cf', roof: '#c96d53', useBrick: false },
+    { pos: [22, 0, -13] as [number, number, number], size: [8.5, 4.8, 7.5] as [number, number, number], wall: '#e2ecf5', roof: '#5b7fa6', useBrick: true },
+    { pos: [-2, 0, -24] as [number, number, number], size: [12, 5.8, 8] as [number, number, number], wall: '#f6ebd9', roof: '#c86648', useBrick: false },
+    { pos: [16, 0, -25] as [number, number, number], size: [9, 5.2, 7] as [number, number, number], wall: '#e8efe2', roof: '#5c8c61', useBrick: true },
+    { pos: [-20, 0, 20] as [number, number, number], size: [10, 4.9, 7] as [number, number, number], wall: '#f3e5d0', roof: '#a86446', useBrick: false },
+    { pos: [2, 0, 22] as [number, number, number], size: [11, 5.4, 7.5] as [number, number, number], wall: '#e9eef6', roof: '#64748b', useBrick: true },
+    { pos: [21, 0, 20] as [number, number, number], size: [9.5, 4.8, 7] as [number, number, number], wall: '#f5e8dc', roof: '#c96d53', useBrick: false },
+    { pos: [-30, 0, 1] as [number, number, number], size: [8.5, 4.8, 7] as [number, number, number], wall: '#f1e4cf', roof: '#b55639', useBrick: true },
+    { pos: [30, 0, 1] as [number, number, number], size: [8.5, 5.0, 7] as [number, number, number], wall: '#e6eff5', roof: '#5b7fa6', useBrick: false },
   ];
+
+  // 360-degree rolling textured horizon hills so no flat ground edge ever shows
+  const horizonHills = Array.from({ length: 14 }, (_, i) => {
+    const ang = (i / 14) * Math.PI * 2;
+    const dist = 54 + (i % 3) * 6;
+    return {
+      pos: [Math.cos(ang) * dist, -1.2, Math.sin(ang) * dist] as [number, number, number],
+      scale: [22 + (i % 2) * 6, 4.8 + (i % 3) * 1.4, 16 + (i % 2) * 5] as [number, number, number],
+      color: i % 2 === 0 ? '#6ab054' : '#5ca348',
+    };
+  });
 
   return (
     <group>
-      {/* Natural Studio Courtyard Perimeter Fences & Manicured Hedges */}
-      {renderFenceRun([-11.6, 0, 0.2], Math.PI / 2, 12.2)}
-      {renderFenceRun([11.6, 0, 0.2], Math.PI / 2, 12.2)}
-      {renderFenceRun([0, 0, -9.8], 0, 23.2)}
+      {/* Textured Brick Garden Base Walls + Wooden Slat Fences + Leafy Hedges */}
+      <RoundedBox args={[0.36, 0.55, 13.8]} radius={0.04} position={[-11.6, 0.28, -0.5]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={pbr.brickWall.map}
+          bumpMap={pbr.brickWall.bumpMap}
+          bumpScale={0.022}
+          roughness={0.86}
+        />
+      </RoundedBox>
+      <RoundedBox args={[0.36, 0.55, 13.8]} radius={0.04} position={[11.6, 0.28, -0.5]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={pbr.brickWall.map}
+          bumpMap={pbr.brickWall.bumpMap}
+          bumpScale={0.022}
+          roughness={0.86}
+        />
+      </RoundedBox>
+      <RoundedBox args={[23.6, 0.55, 0.36]} radius={0.04} position={[0, 0.28, -9.8]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={pbr.brickWall.map}
+          bumpMap={pbr.brickWall.bumpMap}
+          bumpScale={0.022}
+          roughness={0.86}
+        />
+      </RoundedBox>
+      {/* Brick Gate Piers Flanking Courtyard Entrance */}
+      {([-11.6, 11.6] as const).map((gx) => (
+        <group key={gx} position={[gx, 0, 5.95]}>
+          <RoundedBox args={[0.62, 1.35, 0.62]} radius={0.04} position={[0, 0.68, 0]} castShadow receiveShadow>
+            <meshStandardMaterial map={pbr.brickWall.map} bumpMap={pbr.brickWall.bumpMap} roughness={0.86} />
+          </RoundedBox>
+          <RoundedBox args={[0.74, 0.14, 0.74]} radius={0.03} position={[0, 1.4, 0]} castShadow>
+            <meshStandardMaterial map={pbr.paver.map} color="#e2e8f0" roughness={0.78} />
+          </RoundedBox>
+        </group>
+      ))}
 
-      {renderHedgeStrip([-12.4, 0.55, 0.2], [1.1, 1.1, 13.0])}
-      {renderHedgeStrip([12.4, 0.55, 0.2], [1.1, 1.1, 13.0])}
-      {renderHedgeStrip([0, 0.55, -10.5], [24.2, 1.1, 1.1])}
+      {renderFenceRun([-11.6, 0.5, -0.5], Math.PI / 2, 13.4)}
+      {renderFenceRun([11.6, 0.5, -0.5], Math.PI / 2, 13.4)}
+      {renderFenceRun([0, 0.5, -9.8], 0, 23.2)}
+
+      {renderHedgeStrip([-12.5, 0.65, -0.5], [1.2, 1.3, 14.2])}
+      {renderHedgeStrip([12.5, 0.65, -0.5], [1.2, 1.3, 14.2])}
+      {renderHedgeStrip([0, 0.65, -10.6], [25.6, 1.3, 1.2])}
 
       {/* Opposite Sidewalk Park Strip & Curb (z: 10.6 -> 13.8) */}
       <mesh position={[0, 0.022, 12.1]} receiveShadow>
@@ -624,28 +673,28 @@ export function NeighborhoodPerimeter({
         />
       </mesh>
       <RoundedBox args={[180, 0.09, 0.2]} radius={0.025} position={[0, 0.045, 10.65]} receiveShadow>
-        <meshStandardMaterial color={nightMode ? '#64748b' : '#cbd5e1'} roughness={0.8} />
+        <meshStandardMaterial map={pbr.paver.map} color={nightMode ? '#64748b' : '#cbd5e1'} roughness={0.8} />
       </RoundedBox>
 
       {/* Cozy Park Benches across the Street */}
       {([-8.5, 8.5] as const).map((bx) => (
         <group key={bx} position={[bx, 0, 12.6]} rotation={[0, Math.PI, 0]}>
           <RoundedBox args={[1.8, 0.08, 0.48]} radius={0.02} position={[0, 0.44, 0]} castShadow>
-            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.7} />
           </RoundedBox>
           <RoundedBox args={[1.8, 0.36, 0.07]} radius={0.02} position={[0, 0.68, -0.22]} rotation={[-0.15, 0, 0]} castShadow>
-            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.7} />
           </RoundedBox>
           {([-0.72, 0.72] as const).map((lx) => (
             <mesh key={lx} position={[lx, 0.22, 0]} castShadow>
               <boxGeometry args={[0.08, 0.44, 0.42]} />
-              <meshStandardMaterial color="#334155" roughness={0.5} />
+              <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.45} />
             </mesh>
           ))}
         </group>
       ))}
 
-      {/* Extended Surrounding Trees (Across Street & Side Parks) */}
+      {/* Extended Surrounding Trees */}
       {(
         [
           [-15.5, 0, 4.8, 1.25],
@@ -669,28 +718,54 @@ export function NeighborhoodPerimeter({
       <StreetLamp position={[-11.5, 0, 11.4]} nightMode={nightMode} pbr={pbr} />
       <StreetLamp position={[11.5, 0, 11.4]} nightMode={nightMode} pbr={pbr} />
 
-      {/* Distant Stylized Cozy Neighborhood Buildings */}
+      {/* Textured Cozy Neighborhood Houses with Pitched Shingle Roofs */}
       {neighborBuildings.map((b, idx) => (
         <group key={idx} position={b.pos}>
-          <RoundedBox args={b.size} radius={0.18} position={[0, b.size[1] / 2, 0]} receiveShadow>
+          <RoundedBox args={b.size} radius={0.14} position={[0, b.size[1] / 2, 0]} receiveShadow>
             <meshStandardMaterial
-              map={pbr.plaster.map}
-              color={nightMode ? '#475569' : b.wall}
-              roughness={0.9}
+              map={b.useBrick ? pbr.brickWall.map : pbr.plaster.map}
+              bumpMap={b.useBrick ? pbr.brickWall.bumpMap : pbr.plaster.bumpMap}
+              bumpScale={0.02}
+              color={nightMode ? '#526075' : b.useBrick ? '#e8c4b4' : b.wall}
+              roughness={0.88}
             />
           </RoundedBox>
-          <RoundedBox args={[b.size[0] + 0.45, 0.42, b.size[2] + 0.45]} radius={0.1} position={[0, b.size[1] + 0.15, 0]}>
-            <meshStandardMaterial color={nightMode ? '#334155' : b.roof} roughness={0.82} />
+          {/* Pitched Shingled Roof */}
+          <RoundedBox
+            args={[b.size[0] + 0.7, 0.24, b.size[2] * 0.64]}
+            radius={0.05}
+            position={[0, b.size[1] + 0.72, b.size[2] * 0.25]}
+            rotation={[0.38, 0, 0]}
+          >
+            <meshStandardMaterial
+              map={pbr.roofShingles.map}
+              bumpMap={pbr.roofShingles.bumpMap}
+              color={nightMode ? '#4b5563' : b.roof}
+              roughness={0.85}
+            />
           </RoundedBox>
-          {/* Warm Windows Facing Studio */}
+          <RoundedBox
+            args={[b.size[0] + 0.7, 0.24, b.size[2] * 0.64]}
+            radius={0.05}
+            position={[0, b.size[1] + 0.72, -b.size[2] * 0.25]}
+            rotation={[-0.38, 0, 0]}
+          >
+            <meshStandardMaterial
+              map={pbr.roofShingles.map}
+              bumpMap={pbr.roofShingles.bumpMap}
+              color={nightMode ? '#4b5563' : b.roof}
+              roughness={0.85}
+            />
+          </RoundedBox>
+          {/* Warm Framed Windows */}
           {([-2.2, 0, 2.2] as const).map((wx) =>
-            ([2.1, 4.1] as const).map((wy) => (
+            ([1.9, 3.6] as const).map((wy) => (
               <mesh
                 key={`${wx}-${wy}`}
                 position={[wx, wy, b.pos[2] < 0 ? b.size[2] / 2 + 0.03 : -b.size[2] / 2 - 0.03]}
                 rotation={[0, b.pos[2] < 0 ? 0 : Math.PI, 0]}
               >
-                <planeGeometry args={[1.1, 1.05]} />
+                <planeGeometry args={[1.1, 1.0]} />
                 <meshStandardMaterial
                   color={nightMode ? '#fde68a' : '#bae6fd'}
                   emissive={nightMode ? '#f59e0b' : '#000000'}
@@ -701,6 +776,19 @@ export function NeighborhoodPerimeter({
             )),
           )}
         </group>
+      ))}
+
+      {/* 360° Textured Rolling Horizon Hills (Seamless World Boundary) */}
+      {horizonHills.map((h, i) => (
+        <mesh key={i} position={h.pos} scale={h.scale}>
+          <sphereGeometry args={[1, 18, 12]} />
+          <meshStandardMaterial
+            map={pbr.foliageLeaf.map}
+            bumpMap={pbr.foliageLeaf.bumpMap}
+            color={nightMode ? '#27422c' : h.color}
+            roughness={0.94}
+          />
+        </mesh>
       ))}
     </group>
   );

@@ -1,0 +1,301 @@
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { StudioPbrLibrary } from '../pbrTextures';
+import { useProceduralTexture } from '../pbrTextures';
+import { RoundedBox } from '../StudioPrimitives';
+import { DOOR_Z } from '../navigation';
+
+interface StudioHouseUpperProps {
+  pbr: StudioPbrLibrary;
+  nightMode: boolean;
+  isCutaway: boolean;
+}
+
+export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpperProps) {
+  const groupRef = useRef<THREE.Group>(null);
+  const progressRef = useRef(isCutaway ? 1 : 0);
+
+  // Triangular gable end wall geometry (fits width 10.7m, peak height 2.55m)
+  const gableGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-5.35, 0);
+    shape.lineTo(5.35, 0);
+    shape.lineTo(0, 2.55);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.34, bevelEnabled: false });
+    geo.center();
+    return geo;
+  }, []);
+
+  const rooftopSignTex = useProceduralTexture(
+    (ctx, w, h) => {
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#FFE66D';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      ctx.fillStyle = '#FFE66D';
+      ctx.font = '900 58px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NULLSANZ.DEV', w / 2, h * 0.44);
+
+      ctx.fillStyle = '#4ECDC4';
+      ctx.font = '800 24px JetBrains Mono, monospace';
+      ctx.fillText('CREATIVE SOFTWARE & MEDIA HOUSE', w / 2, h * 0.78);
+    },
+    [],
+    768,
+    180,
+  );
+
+  useFrame((_, delta) => {
+    const target = isCutaway ? 1 : 0;
+    progressRef.current = THREE.MathUtils.lerp(
+      progressRef.current,
+      target,
+      Math.min(1, delta * 7.5),
+    );
+    if (groupRef.current) {
+      const p = progressRef.current;
+      groupRef.current.visible = p < 0.96;
+      groupRef.current.position.y = p * 3.6;
+      const sc = 1 - p * 0.06;
+      groupRef.current.scale.set(sc, 1 - p * 0.25, sc);
+    }
+  });
+
+  const wallTint = nightMode ? '#7a8799' : '#ffffff';
+  const roofTint = nightMode ? '#8a6d62' : '#ffffff';
+  const woodTint = nightMode ? '#9c8370' : '#ffffff';
+
+  return (
+    <group ref={groupRef}>
+      {/* === UPPER STORY WALL BAND (y: 3.0 -> 4.35) === */}
+      {/* North Back Upper Wall */}
+      <mesh position={[0, 3.68, -8.2]} castShadow receiveShadow>
+        <boxGeometry args={[20.4, 1.38, 0.35]} />
+        <meshStandardMaterial
+          map={pbr.plaster.map}
+          bumpMap={pbr.plaster.bumpMap}
+          bumpScale={0.015}
+          color={wallTint}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* West & East Upper Walls */}
+      <mesh position={[-10.1, 3.68, -2.97]} castShadow receiveShadow>
+        <boxGeometry args={[0.35, 1.38, 10.45]} />
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.022}
+          color={woodTint}
+          roughness={0.78}
+        />
+      </mesh>
+      <mesh position={[10.1, 3.68, -2.97]} castShadow receiveShadow>
+        <boxGeometry args={[0.35, 1.38, 10.45]} />
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.022}
+          color={woodTint}
+          roughness={0.78}
+        />
+      </mesh>
+
+      {/* South Front Upper Architectural Facade with Wood-Slat Cladding & Clerestory Windows */}
+      <mesh position={[0, 3.18, DOOR_Z]} castShadow receiveShadow>
+        <boxGeometry args={[20.45, 2.38, 0.32]} />
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.022}
+          color={woodTint}
+          roughness={0.76}
+        />
+      </mesh>
+      {/* Horizontal Dark Architectural Cornice Band */}
+      <RoundedBox args={[20.85, 0.18, 0.5]} radius={0.03} position={[0, 4.36, DOOR_Z]} castShadow>
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
+      </RoundedBox>
+      <RoundedBox args={[20.85, 0.18, 0.5]} radius={0.03} position={[0, 4.36, -8.2]} castShadow>
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
+      </RoundedBox>
+
+      {/* Upper Clerestory Panoramic Windows on Front Facade */}
+      {([-6.2, 6.2] as const).map((wx) => (
+        <group key={wx} position={[wx, 3.32, DOOR_Z + 0.17]}>
+          <RoundedBox args={[4.4, 1.05, 0.08]} radius={0.02} castShadow>
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.5} roughness={0.38} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.045]}>
+            <planeGeometry args={[4.15, 0.84]} />
+            <meshPhysicalMaterial
+              color={nightMode ? '#fde68a' : '#bae6fd'}
+              emissive={nightMode ? '#f59e0b' : '#000000'}
+              emissiveIntensity={nightMode ? 0.55 : 0}
+              roughness={0.12}
+              clearcoat={0.85}
+            />
+          </mesh>
+          {/* Window Mullions */}
+          {([-1.05, 0, 1.05] as const).map((mx) => (
+            <mesh key={mx} position={[mx, 0, 0.05]}>
+              <boxGeometry args={[0.06, 0.88, 0.04]} />
+              <meshStandardMaterial color="#1e293b" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Hero Front Facade Illuminated Studio Signboard */}
+      <group position={[0, 3.55, DOOR_Z + 0.24]}>
+        <RoundedBox args={[5.2, 1.18, 0.16]} radius={0.04} castShadow>
+          <meshStandardMaterial color="#18181b" roughness={0.42} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.086]}>
+          <planeGeometry args={[4.95, 1.0]} />
+          <meshStandardMaterial
+            map={rooftopSignTex}
+            emissive="#FFE66D"
+            emissiveIntensity={nightMode ? 0.35 : 0.08}
+          />
+        </mesh>
+      </group>
+
+      {/* Modern Overhanging Entry Porch Awning above Front Door */}
+      <group position={[0, 2.74, DOOR_Z + 0.72]}>
+        <RoundedBox args={[4.4, 0.14, 1.32]} radius={0.03} rotation={[0.08, 0, 0]} castShadow>
+          <meshStandardMaterial
+            map={pbr.brushedMetal.map}
+            color="#334155"
+            metalness={0.55}
+            roughness={0.38}
+          />
+        </RoundedBox>
+        <mesh position={[0, -0.075, 0]}>
+          <boxGeometry args={[4.1, 0.03, 1.1]} />
+          <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.62} />
+        </mesh>
+        {nightMode && <pointLight position={[0, -0.25, 0.1]} color="#fef08a" intensity={2.6} distance={6} />}
+      </group>
+
+      {/* === LEFT & RIGHT TRIANGULAR GABLE INFILL WALLS === */}
+      <mesh
+        geometry={gableGeo}
+        position={[-10.1, 5.56, -2.97]}
+        rotation={[0, Math.PI / 2, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.02}
+          color={woodTint}
+          roughness={0.76}
+        />
+      </mesh>
+      <mesh
+        geometry={gableGeo}
+        position={[10.1, 5.56, -2.97]}
+        rotation={[0, -Math.PI / 2, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.02}
+          color={woodTint}
+          roughness={0.76}
+        />
+      </mesh>
+
+      {/* === PITCHED TERRACOTTA SHINGLED ROOF (FRONT & BACK SLOPES) === */}
+      {/* Front Roof Slope (facing South +Z) */}
+      <RoundedBox
+        args={[21.7, 0.24, 6.45]}
+        radius={0.05}
+        position={[0, 5.62, -0.18]}
+        rotation={[0.42, 0, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={pbr.roofShingles.map}
+          bumpMap={pbr.roofShingles.bumpMap}
+          bumpScale={0.035}
+          roughnessMap={pbr.roofShingles.roughnessMap}
+          color={roofTint}
+          roughness={0.82}
+        />
+      </RoundedBox>
+
+      {/* Back Roof Slope (facing North -Z) */}
+      <RoundedBox
+        args={[21.7, 0.24, 6.45]}
+        radius={0.05}
+        position={[0, 5.62, -5.76]}
+        rotation={[-0.42, 0, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={pbr.roofShingles.map}
+          bumpMap={pbr.roofShingles.bumpMap}
+          bumpScale={0.035}
+          roughnessMap={pbr.roofShingles.roughnessMap}
+          color={roofTint}
+          roughness={0.82}
+        />
+      </RoundedBox>
+
+      {/* Roof Ridge Cap Beam */}
+      <RoundedBox args={[21.85, 0.26, 0.42]} radius={0.06} position={[0, 6.95, -2.97]} castShadow>
+        <meshStandardMaterial
+          map={pbr.furnitureWalnut.map}
+          color="#5c3a21"
+          roughness={0.7}
+        />
+      </RoundedBox>
+
+      {/* Rooftop Glass Skylight Window on Front Slope */}
+      <group position={[0, 5.88, -0.35]} rotation={[0.42, 0, 0]}>
+        <RoundedBox args={[4.6, 0.16, 2.25]} radius={0.04} castShadow>
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.5} roughness={0.35} />
+        </RoundedBox>
+        <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[4.25, 1.9]} />
+          <meshPhysicalMaterial
+            color={nightMode ? '#fde68a' : '#bae6fd'}
+            emissive={nightMode ? '#f59e0b' : '#38bdf8'}
+            emissiveIntensity={nightMode ? 0.35 : 0.12}
+            roughness={0.08}
+            clearcoat={0.95}
+          />
+        </mesh>
+      </group>
+
+      {/* Cozy Textured Brick Chimney on Left-Rear Slope */}
+      <group position={[-6.8, 6.35, -5.2]}>
+        <RoundedBox args={[1.05, 1.95, 1.05]} radius={0.03} castShadow>
+          <meshStandardMaterial
+            map={pbr.brickWall.map}
+            bumpMap={pbr.brickWall.bumpMap}
+            bumpScale={0.025}
+            roughnessMap={pbr.brickWall.roughnessMap}
+            roughness={0.88}
+          />
+        </RoundedBox>
+        <RoundedBox args={[1.24, 0.18, 1.24]} radius={0.03} position={[0, 1.02, 0]} castShadow>
+          <meshStandardMaterial map={pbr.paver.map} color="#cbd5e1" roughness={0.82} />
+        </RoundedBox>
+      </group>
+    </group>
+  );
+}

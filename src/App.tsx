@@ -28,6 +28,7 @@ export function App() {
   );
   const [lang, setLang] = useState<Lang>('id');
   const [nightMode, setNightMode] = useState<boolean>(false);
+  const [forceOpenRoof, setForceOpenRoof] = useState<boolean>(false);
 
   const [appearance, setAppearance] = useState<AvatarAppearance>(() => loadSavedAvatar());
   const [showCreator, setShowCreator] = useState<boolean>(true);
@@ -103,6 +104,7 @@ export function App() {
               appearance={appearance}
               lang={lang}
               nightMode={nightMode}
+              forceOpenRoof={forceOpenRoof}
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
               cameraCommand={cameraCommand}
@@ -120,6 +122,7 @@ export function App() {
           <HudOverlay
             lang={lang}
             nightMode={nightMode}
+            forceOpenRoof={forceOpenRoof}
             currentLocation={currentLocation}
             nearbyZone={nearbyZone}
             hoveredZone={hoveredZone}
@@ -128,6 +131,7 @@ export function App() {
             hasInteracted={hasInteracted}
             onToggleLang={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
             onToggleNight={() => setNightMode((n) => !n)}
+            onToggleRoof={() => setForceOpenRoof((r) => !r)}
             onOpenCreator={() => setShowCreator(true)}
             onSwitchTo2D={() => setViewMode('2d')}
             onFastTravel={handleFastTravel}

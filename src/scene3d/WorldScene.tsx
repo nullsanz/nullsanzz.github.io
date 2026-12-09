@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ChibiAvatar } from './ChibiAvatar';
 import type { AvatarAppearance } from './avatarConfig';
 import {
+  DOOR_Z,
   ZONE_WAYPOINTS,
   clampAvatarPosition,
   computeWalkPath,
@@ -33,6 +34,7 @@ interface WorldCanvasProps {
   appearance: AvatarAppearance;
   lang: Lang;
   nightMode: boolean;
+  forceOpenRoof: boolean;
   activeZone: ZoneId | null;
   fastTravelRequest: FastTravelRequest | null;
   cameraCommand: CameraCommand | null;
@@ -89,6 +91,7 @@ function WorldController({
   appearance,
   lang,
   nightMode,
+  forceOpenRoof,
   activeZone,
   fastTravelRequest,
   cameraCommand,
@@ -147,6 +150,8 @@ function WorldController({
   const walkingStateRef = useRef(false);
   const [walkTarget, setWalkTarget] = useState<Vec2 | null>(null);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
+  const [isIndoor, setIsIndoor] = useState(false);
+  const lastIndoorRef = useRef(false);
 
   const canTriggerClick = useCallback((deltaPx: number) => {
     if (deltaPx > DRAG_THRESHOLD_PX) return false;
@@ -393,16 +398,17 @@ function WorldController({
         setPendingZone(null);
         if (walkTarget) setWalkTarget(null);
 
-        const len = Math.hypot(inputX, inputZ) || 1;
-        const nx = inputX / len;
-        const nz = inputZ / len;
+        const rawMag = Math.hypot(inputX, inputZ) || 1;
+        const speedScale = Math.min(1, rawMag);
+        const nx = inputX / rawMag;
+        const nz = inputZ / rawMag;
         const sinA = Math.sin(azimuthRef.current);
         const cosA = Math.cos(azimuthRef.current);
         const worldDx = nx * cosA + nz * sinA;
         const worldDz = -nx * sinA + nz * cosA;
 
-        const targetX = posRef.current.x + worldDx * speed * dt;
-        const targetZ = posRef.current.z + worldDz * speed * dt;
+        const targetX = posRef.current.x + worldDx * speed * speedScale * dt;
+        const targetZ = posRef.current.z + worldDz * speed * speedScale * dt;
         const next = clampAvatarPosition(targetX, targetZ, posRef.current.x, posRef.current.z);
         const stepDist = Math.hypot(next.x - posRef.current.x, next.z - posRef.current.z);
         posRef.current = next;
@@ -526,14 +532,25 @@ function WorldController({
         lastLocRef.current = locLabel;
         onLocationChange(locLabel);
       }
+      const nextIndoor = posRef.current.z <= DOOR_Z - 0.1;
+      if (nextIndoor !== lastIndoorRef.current) {
+        lastIndoorRef.current = nextIndoor;
+        setIsIndoor(nextIndoor);
+      }
     }
   });
+
+  const isRoofCutaway =
+    forceOpenRoof ||
+    isIndoor ||
+    (activeZone !== null && ZONE_WAYPOINTS[activeZone].area === 'indoor');
 
   return (
     <>
       <StudioEnvironment
         lang={lang}
         nightMode={nightMode}
+        isRoofCutaway={isRoofCutaway}
         activeZone={activeZone}
         nearbyZone={nearbyZone}
         playerPosRef={posRef}
@@ -556,6 +573,7 @@ export function WorldCanvas({
   appearance,
   lang,
   nightMode,
+  forceOpenRoof,
   activeZone,
   fastTravelRequest,
   cameraCommand,
@@ -581,7 +599,7 @@ export function WorldCanvas({
       className="w-full h-full touch-none select-none"
     >
       <color attach="background" args={[fogColor]} />
-      <fog attach="fog" args={[fogColor, 28, 76]} />
+      <fog attach="fog" args={[fogColor, 25, 64]} />
 
       <ProceduralEnvMap nightMode={nightMode} />
       <SkyDome nightMode={nightMode} />
@@ -609,6 +627,7 @@ export function WorldCanvas({
         appearance={appearance}
         lang={lang}
         nightMode={nightMode}
+        forceOpenRoof={forceOpenRoof}
         activeZone={activeZone}
         fastTravelRequest={fastTravelRequest}
         cameraCommand={cameraCommand}

@@ -28,6 +28,9 @@ export interface StudioPbrLibrary {
   tireTread: PbrTextureSet;
   carMetallic: PbrTextureSet;
   cottonKnit: PbrTextureSet;
+  roofShingles: PbrTextureSet;
+  exteriorWoodSiding: PbrTextureSet;
+  brickWall: PbrTextureSet;
   aoGradient: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -712,6 +715,133 @@ export function createCarMetallicSet(): PbrTextureSet {
   return packSet(cMap, cBump, cRough, 4, 4);
 }
 
+export function createRoofShinglesSet(repeatX = 10, repeatY = 5): PbrTextureSet {
+  const size = 512;
+  const rand = makeSeededRand(70711);
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#c46446';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#909090';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#c8c8c8';
+  ctxR.fillRect(0, 0, size, size);
+
+  const rows = 8;
+  const cols = 8;
+  const rowH = size / rows;
+  const colW = size / cols;
+  const tones = ['#cb6a4b', '#be5e41', '#d47455', '#b55639', '#c86648'];
+
+  for (let r = 0; r < rows; r++) {
+    const y = r * rowH;
+    const xOff = (r % 2) * (colW * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * colW + xOff;
+      ctxM.fillStyle = tones[Math.floor(rand() * tones.length)];
+      ctxM.fillRect(x + 2, y + 2, colW - 4, rowH - 3);
+
+      // Curved bottom overlap shadow & top highlight per clay roof shingle
+      ctxM.fillStyle = 'rgba(255, 224, 200, 0.22)';
+      ctxM.fillRect(x + 3, y + 3, colW - 6, 8);
+      ctxM.fillStyle = 'rgba(56, 22, 12, 0.36)';
+      ctxM.fillRect(x + 1, y + rowH - 8, colW - 2, 7);
+
+      ctxB.fillStyle = '#dcdcdc';
+      ctxB.fillRect(x + 3, y + 4, colW - 6, rowH - 12);
+      ctxB.fillStyle = '#282828';
+      ctxB.fillRect(x, y + rowH - 6, colW, 6);
+      ctxB.fillRect(x, y, 3, rowH);
+
+      const rv = 175 + Math.floor(rand() * 45);
+      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+      ctxR.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+    }
+  }
+
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
+export function createExteriorWoodSidingSet(repeatX = 6, repeatY = 2): PbrTextureSet {
+  const size = 256;
+  const rand = makeSeededRand(50523);
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#c59467';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#c0c0c0';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#b4b4b4';
+  ctxR.fillRect(0, 0, size, size);
+
+  const slats = 12;
+  const sw = size / slats;
+  const tones = ['#cb9a6d', '#be8b5e', '#d2a376', '#b58255'];
+
+  for (let i = 0; i < slats; i++) {
+    const x = i * sw;
+    ctxM.fillStyle = tones[Math.floor(rand() * tones.length)];
+    ctxM.fillRect(x + 2, 0, sw - 3, size);
+    ctxM.fillStyle = 'rgba(62, 36, 18, 0.45)';
+    ctxM.fillRect(x, 0, 2.5, size);
+
+    ctxB.fillStyle = '#282828';
+    ctxB.fillRect(x, 0, 3, size);
+    ctxB.fillStyle = '#dcdcdc';
+    ctxB.fillRect(x + 3, 0, sw - 4, size);
+
+    const rv = 130 + Math.floor(rand() * 42);
+    ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+    ctxR.fillRect(x + 2, 0, sw - 3, size);
+  }
+
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
+export function createBrickWallSet(repeatX = 6, repeatY = 2): PbrTextureSet {
+  const size = 256;
+  const rand = makeSeededRand(61613);
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#d6cfc2';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#383838';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#efefef';
+  ctxR.fillRect(0, 0, size, size);
+
+  const rows = 8;
+  const cols = 4;
+  const rowH = size / rows;
+  const colW = size / cols;
+  const tones = ['#c87b64', '#be7058', '#d2866e', '#b56750', '#c4755d'];
+
+  for (let r = 0; r < rows; r++) {
+    const y = r * rowH;
+    const xOff = (r % 2) * (colW * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * colW + xOff;
+      ctxM.fillStyle = tones[Math.floor(rand() * tones.length)];
+      ctxM.fillRect(x + 3, y + 3, colW - 6, rowH - 6);
+
+      ctxB.fillStyle = '#d0d0d0';
+      ctxB.fillRect(x + 3, y + 3, colW - 6, rowH - 6);
+
+      const rv = 185 + Math.floor(rand() * 45);
+      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+      ctxR.fillRect(x + 3, y + 3, colW - 6, rowH - 6);
+    }
+  }
+
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
 export function createAoGradientTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(64, 64);
   const grad = ctx.createLinearGradient(0, 0, 0, 64);
@@ -761,6 +891,9 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
     const tireTread = createTireTreadSet();
     const carMetallic = createCarMetallicSet();
     const cottonKnit = createWovenFabricSet('#ffffff', 4, 4, 4);
+    const roofShingles = createRoofShinglesSet(9, 4);
+    const exteriorWoodSiding = createExteriorWoodSidingSet(6, 2);
+    const brickWall = createBrickWallSet(8, 2);
     const aoGradient = createAoGradientTexture();
 
     const sets = [
@@ -783,6 +916,9 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       tireTread,
       carMetallic,
       cottonKnit,
+      roofShingles,
+      exteriorWoodSiding,
+      brickWall,
     ];
 
     return {
@@ -805,6 +941,9 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       tireTread,
       carMetallic,
       cottonKnit,
+      roofShingles,
+      exteriorWoodSiding,
+      brickWall,
       aoGradient,
       dispose: () => {
         sets.forEach((s) => s.dispose());
