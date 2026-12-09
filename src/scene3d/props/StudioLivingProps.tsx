@@ -13,6 +13,7 @@ interface StudioLivingProps {
   pbr: StudioPbrLibrary;
   canTriggerClick: (deltaPx: number) => boolean;
   onSitAt: (seat: SeatTarget) => void;
+  onOpenAnulCopy: () => void;
   onActionToast: (message: string) => void;
 }
 
@@ -144,6 +145,11 @@ function StudioCat({
         document.body.style.cursor = 'auto';
       }}
     >
+      {/* Generous invisible hitbox so mobile thumbs tap the cat reliably */}
+      <mesh position={[0, 0.36, 0]}>
+        <cylinderGeometry args={[0.45, 0.45, 0.72, 12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
       {/* Woven Rattan Cat Bed Cushion */}
       <mesh position={[0, 0.045, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.36, 0.39, 0.09, 24]} />
@@ -442,12 +448,12 @@ function OutdoorBistroCorner({
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.55} roughness={0.38} />
       </mesh>
 
-      {/* Striped Bistro Parasol Umbrella */}
-      <mesh position={[0, 1.56, 0]} castShadow>
+      {/* Striped Bistro Parasol Umbrella — raycast disabled so clicks pass straight to chairs underneath! */}
+      <mesh position={[0, 1.56, 0]} raycast={() => null} castShadow>
         <cylinderGeometry args={[0.025, 0.028, 1.75, 10]} />
         <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 2.38, 0]} castShadow>
+      <mesh position={[0, 2.38, 0]} raycast={() => null} castShadow>
         <coneGeometry args={[1.38, 0.44, 10]} />
         <meshStandardMaterial
           map={pbr.awningCanvas.map}
@@ -488,7 +494,7 @@ function OutdoorBistroCorner({
       {/* 2 Clickable Woven-Rattan Terrace Chairs */}
       {(
         [
-          { id: 'bistro-chair-west', cx: -0.92, rotY: Math.PI / 2, yaw: Math.PI / 2, apX: 3.72, apZ: 4.35, labelId: 'Kursi Kafe Teras Kiri', labelEn: 'Terrace Cafe Chair L' },
+          { id: 'bistro-chair-west', cx: -0.92, rotY: Math.PI / 2, yaw: Math.PI / 2, apX: 4.15, apZ: 4.95, labelId: 'Kursi Kafe Teras Kiri', labelEn: 'Terrace Cafe Chair L' },
           { id: 'bistro-chair-east', cx: 0.92, rotY: -Math.PI / 2, yaw: -Math.PI / 2, apX: 6.78, apZ: 4.35, labelId: 'Kursi Kafe Teras Kanan', labelEn: 'Terrace Cafe Chair R' },
         ] as const
       ).map((ch) => (
@@ -516,6 +522,11 @@ function OutdoorBistroCorner({
             document.body.style.cursor = 'auto';
           }}
         >
+          {/* Enlarged invisible click hitbox for easy tapping */}
+          <mesh position={[0, 0.48, 0]}>
+            <boxGeometry args={[0.78, 0.96, 0.78]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
           {([-0.18, 0.18] as const).map((lx) =>
             ([-0.18, 0.18] as const).map((lz) => (
               <mesh key={`${lx}-${lz}`} position={[lx, 0.22, lz]} castShadow>
@@ -590,12 +601,203 @@ function VintageBicycle({ pbr }: { pbr: StudioPbrLibrary }) {
   );
 }
 
+/**
+ * Interactive 3D Anul Copy Centre Photocopier Machine & Standing X-Banner
+ * Clicking runs an animated green scanner sweep + opens Anul Copy Centre showcase linking to https://anulcopycentre.vercel.app
+ */
+function AnulCopyCentreBooth({
+  lang,
+  nightMode,
+  pbr,
+  canTriggerClick,
+  onOpenAnulCopy,
+  onActionToast,
+}: {
+  lang: Lang;
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+  canTriggerClick: (deltaPx: number) => boolean;
+  onOpenAnulCopy: () => void;
+  onActionToast: (message: string) => void;
+}) {
+  const scanBarRef = useRef<THREE.Mesh>(null);
+  const paperOutRef = useRef<THREE.Mesh>(null);
+  const scanTimerRef = useRef(0);
+
+  const bannerTex = useProceduralTexture(
+    (ctx, w, h) => {
+      ctx.fillStyle = '#FAF7EE';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#00983A';
+      ctx.fillRect(0, 0, w, 152);
+      ctx.strokeStyle = '#141210';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
+      ctx.fillStyle = '#FFE600';
+      ctx.font = '900 42px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ANUL COPY', w / 2, 68);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 34px Nunito, sans-serif';
+      ctx.fillText('CENTRE', w / 2, 118);
+
+      ctx.fillStyle = '#141210';
+      ctx.font = '900 24px Nunito, sans-serif';
+      ctx.fillText('FOTOKOPI • PRINT', w / 2, 208);
+      ctx.fillText('JILID • KARTU PVC', w / 2, 246);
+      ctx.fillStyle = '#00983A';
+      ctx.font = '800 21px JetBrains Mono, monospace';
+      ctx.fillText('JATISARI & CIKALONG', w / 2, 302);
+
+      ctx.fillStyle = '#FFE600';
+      ctx.fillRect(28, 344, w - 56, 84);
+      ctx.strokeStyle = '#141210';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(28, 344, w - 56, 84);
+      ctx.fillStyle = '#141210';
+      ctx.font = '900 25px Nunito, sans-serif';
+      ctx.fillText(lang === 'id' ? 'KLIK BUKA WEB →' : 'OPEN WEBSITE →', w / 2, 396);
+    },
+    [lang],
+    320,
+    480,
+  );
+
+  useFrame(({ clock }, delta) => {
+    if (scanTimerRef.current > 0) {
+      scanTimerRef.current = Math.max(0, scanTimerRef.current - delta);
+    }
+    const active = scanTimerRef.current > 0;
+    const t = clock.getElapsedTime();
+    if (scanBarRef.current) {
+      scanBarRef.current.position.x = active
+        ? Math.sin(t * 7.5) * 0.2
+        : Math.sin(t * 1.4) * 0.16;
+    }
+    if (paperOutRef.current) {
+      const slide = active ? 0.36 + (1 - scanTimerRef.current / 2.2) * 0.14 : 0.34;
+      paperOutRef.current.position.x = slide;
+    }
+  });
+
+  const handleInteract = (e: { stopPropagation: () => void; delta: number }) => {
+    e.stopPropagation();
+    if (!canTriggerClick(e.delta)) return;
+    scanTimerRef.current = 2.2;
+    onActionToast(
+      lang === 'id'
+        ? 'Anul Copy Centre: Fotokopi & Print siap — membuka info web!'
+        : 'Anul Copy Centre: Photocopier scanning — opening website info!',
+    );
+    onOpenAnulCopy();
+  };
+
+  return (
+    <group
+      position={[2.78, 0.044, 3.58]}
+      onClick={handleInteract}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {/* Enlarged invisible hitbox covering both X-Banner & Photocopier */}
+      <mesh position={[0, 0.85, 0]}>
+        <boxGeometry args={[1.45, 1.75, 0.92]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {/* Standing X-Banner (Left side of booth) */}
+      <group position={[-0.38, 0, -0.02]} rotation={[0, -0.14, 0]}>
+        {/* X-Stand Tripod Base */}
+        <mesh position={[0, 0.03, 0]}>
+          <boxGeometry args={[0.54, 0.04, 0.34]} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.55} roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 0.86, -0.08]} rotation={[-0.08, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.018, 0.02, 1.66, 8]} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.6} roughness={0.32} />
+        </mesh>
+        {/* Crisp Printed Standing Banner Board */}
+        <RoundedBox args={[0.68, 1.38, 0.04]} radius={0.015} position={[0, 0.96, 0]} rotation={[-0.08, 0, 0]} castShadow>
+          <meshStandardMaterial color="#141210" roughness={0.45} />
+        </RoundedBox>
+        <mesh position={[0, 0.96, 0.024]} rotation={[-0.08, 0, 0]}>
+          <planeGeometry args={[0.64, 1.32]} />
+          <meshStandardMaterial
+            map={bannerTex}
+            emissive="#00983A"
+            emissiveIntensity={nightMode ? 0.32 : 0.06}
+            roughness={0.45}
+          />
+        </mesh>
+      </group>
+
+      {/* Commercial Multifunction Photocopier Machine (Right side of booth) */}
+      <group position={[0.32, 0, 0.04]} rotation={[0, -0.18, 0]}>
+        {/* Heavy Paper-Tray Base Cabinet */}
+        <RoundedBox args={[0.64, 0.84, 0.56]} radius={0.035} position={[0, 0.42, 0]} castShadow receiveShadow>
+          <meshStandardMaterial map={pbr.terrazzoStone.map} color="#f8fafc" roughness={0.52} />
+        </RoundedBox>
+        {/* Anul Brand Green Accent Stripe */}
+        <RoundedBox args={[0.66, 0.09, 0.57]} radius={0.015} position={[0, 0.72, 0]}>
+          <meshStandardMaterial color="#00983A" roughness={0.42} />
+        </RoundedBox>
+        {/* 2 Recessed A4/F4 Paper Feed Drawers */}
+        {([0.2, 0.46] as const).map((dy) => (
+          <group key={dy} position={[0, dy, 0.285]}>
+            <RoundedBox args={[0.52, 0.2, 0.025]} radius={0.01}>
+              <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#e2e8f0" roughness={0.55} />
+            </RoundedBox>
+            <RoundedBox args={[0.18, 0.03, 0.03]} radius={0.008} position={[0, 0.04, 0.018]}>
+              <meshStandardMaterial color="#334155" roughness={0.4} />
+            </RoundedBox>
+          </group>
+        ))}
+        {/* Dark Scanner Deck + Glowing Green Scan Laser Bar */}
+        <RoundedBox args={[0.66, 0.14, 0.56]} radius={0.025} position={[0, 0.9, 0]} castShadow>
+          <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#1e293b" roughness={0.45} />
+        </RoundedBox>
+        <mesh ref={scanBarRef} position={[0, 0.91, 0.285]}>
+          <boxGeometry args={[0.05, 0.045, 0.02]} />
+          <meshStandardMaterial color="#22c55e" emissive="#4ade80" emissiveIntensity={1.9} />
+        </mesh>
+        {/* Top ADF Document Feeder Hood */}
+        <RoundedBox args={[0.58, 0.11, 0.46]} radius={0.03} position={[-0.02, 1.03, -0.02]} castShadow>
+          <meshStandardMaterial color="#f1f5f9" roughness={0.46} />
+        </RoundedBox>
+        {/* Illuminated Control Panel + Green Start Copy Button */}
+        <RoundedBox args={[0.24, 0.08, 0.14]} radius={0.015} position={[0.16, 1.01, 0.26]} rotation={[0.42, 0, 0]}>
+          <meshStandardMaterial color="#0f172a" roughness={0.35} />
+        </RoundedBox>
+        <mesh position={[0.23, 1.03, 0.3]}>
+          <cylinderGeometry args={[0.024, 0.024, 0.02, 12]} />
+          <meshStandardMaterial color="#00983A" emissive="#22c55e" emissiveIntensity={1.3} />
+        </mesh>
+        {/* Side Paper Output Tray + Freshly Printed A4 Sheet */}
+        <RoundedBox args={[0.24, 0.02, 0.34]} radius={0.008} position={[0.4, 0.78, 0]} rotation={[0, 0, -0.18]}>
+          <meshStandardMaterial color="#334155" roughness={0.5} />
+        </RoundedBox>
+        <mesh ref={paperOutRef} position={[0.36, 0.81, 0]} rotation={[0, 0, -0.12]} castShadow>
+          <boxGeometry args={[0.22, 0.016, 0.28]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.65} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export function StudioLivingProps({
   lang,
   nightMode,
   pbr,
   canTriggerClick,
   onSitAt,
+  onOpenAnulCopy,
   onActionToast,
 }: StudioLivingProps) {
   const posterTex1 = useProceduralTexture(
@@ -782,6 +984,16 @@ export function StudioLivingProps({
         pbr={pbr}
         canTriggerClick={canTriggerClick}
         onSitAt={onSitAt}
+        onActionToast={onActionToast}
+      />
+
+      {/* === ANUL COPY CENTRE 3D PHOTOCOPIER BOOTH & X-BANNER === */}
+      <AnulCopyCentreBooth
+        lang={lang}
+        nightMode={nightMode}
+        pbr={pbr}
+        canTriggerClick={canTriggerClick}
+        onOpenAnulCopy={onOpenAnulCopy}
         onActionToast={onActionToast}
       />
 

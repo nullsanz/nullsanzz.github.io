@@ -4,19 +4,27 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { StudioCharacter } from './ChibiAvatar';
 import {
+  ANUL_BOOTH_POS,
   DOOR_Z,
   ZONE_WAYPOINTS,
   clampAvatarPosition,
   computeWalkPath,
   detectZoneLocationName,
+  findNearestSeat,
 } from './navigation';
 import type { SeatTarget, Vec2 } from './navigation';
 import { StudioEnvironment } from './StudioEnvironment';
 import { ProceduralEnvMap, SkyDome } from './StudioPrimitives';
+import type { SolarState } from './timeOfDay';
 import type { Lang, ZoneId } from '../data/portfolioData';
 
 export interface FastTravelRequest {
   zoneId: ZoneId;
+  nonce: number;
+}
+
+export interface SitSeatRequest {
+  seat: SeatTarget;
   nonce: number;
 }
 
@@ -32,15 +40,19 @@ export interface DpadVector {
 
 interface WorldCanvasProps {
   lang: Lang;
-  nightMode: boolean;
+  solar: SolarState;
   forceOpenRoof: boolean;
   activeZone: ZoneId | null;
   fastTravelRequest: FastTravelRequest | null;
+  sitSeatRequest: SitSeatRequest | null;
   cameraCommand: CameraCommand | null;
   standUpNonce: number;
   analogRef: MutableRefObject<DpadVector>;
   onOpenZone: (zoneId: ZoneId) => void;
+  onOpenAnulCopy: () => void;
   onNearbyZoneChange: (zoneId: ZoneId | null) => void;
+  onNearbySeatChange: (seat: SeatTarget | null) => void;
+  onNearAnulChange: (near: boolean) => void;
   onHoverZoneChange: (zoneId: ZoneId | null) => void;
   onWalkingToZoneChange: (zoneId: ZoneId | null) => void;
   onLocationChange: (label: string) => void;
@@ -56,7 +68,8 @@ const DEFAULT_POLAR = 0.94;
 const DEFAULT_DISTANCE = 11.2;
 const MIN_DISTANCE = 6.2;
 const MAX_DISTANCE = 14.2;
-const DRAG_THRESHOLD_PX = 6;
+// Generous 14px tap threshold so mobile finger taps on chairs/furniture NEVER get rejected as drags
+const DRAG_THRESHOLD_PX = 14;
 
 function isTextInputFocused(): boolean {
   const el = document.activeElement;
@@ -91,15 +104,19 @@ type WorldControllerProps = Omit<WorldCanvasProps, 'onSceneReady'>;
 
 function WorldController({
   lang,
-  nightMode,
+  solar,
   forceOpenRoof,
   activeZone,
   fastTravelRequest,
+  sitSeatRequest,
   cameraCommand,
   standUpNonce,
   analogRef,
   onOpenZone,
+  onOpenAnulCopy,
   onNearbyZoneChange,
+  onNearbySeatChange,
+  onNearAnulChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
   onLocationChange,
@@ -150,6 +167,8 @@ function WorldController({
 
   const lastCheckTimeRef = useRef(0);
   const lastNearbyRef = useRef<ZoneId | null>(null);
+  const lastNearbySeatIdRef = useRef<string | null>(null);
+  const lastNearAnulRef = useRef<boolean>(false);
   const lastLocRef = useRef<string>('');
   const activeZoneRef = useRef<ZoneId | null>(activeZone);
   activeZoneRef.current = activeZone;
@@ -441,6 +460,11 @@ function WorldController({
     [onFirstInteraction, sitDownNow, standUpCleanly],
   );
 
+  useEffect(() => {
+    if (!sitSeatRequest) return;
+    handleSitAt(sitSeatRequest.seat);
+  }, [sitSeatRequest, handleSitAt]);
+
   const handleStationSelect = (zoneId: ZoneId) => {
     onFirstInteraction?.();
     standUpCleanly();
@@ -659,6 +683,24 @@ function WorldController({
         lastIndoorRef.current = nextIndoor;
         setIsIndoor(nextIndoor);
       }
+
+      // Detect nearest sit-able chair/sofa & Anul Copy Centre booth for 1-tap HUD buttons!
+      const nearestSeat = activeSeatRef.current ? null : findNearestSeat(posRef.current, 2.35);
+      const nextSeatId = nearestSeat ? nearestSeat.id : null;
+      if (nextSeatId !== lastNearbySeatIdRef.current) {
+        lastNearbySeatIdRef.current = nextSeatId;
+        onNearbySeatChange(nearestSeat);
+      }
+
+      const distAnul = Math.hypot(
+        posRef.current.x - ANUL_BOOTH_POS.x,
+        posRef.current.z - ANUL_BOOTH_POS.z,
+      );
+      const nextNearAnul = distAnul < 2.25;
+      if (nextNearAnul !== lastNearAnulRef.current) {
+        lastNearAnulRef.current = nextNearAnul;
+        onNearAnulChange(nextNearAnul);
+      }
     }
   });
 
@@ -671,7 +713,7 @@ function WorldController({
     <>
       <StudioEnvironment
         lang={lang}
-        nightMode={nightMode}
+        solar={solar}
         isRoofCutaway={isRoofCutaway}
         activeZone={activeZone}
         nearbyZone={nearbyZone}
@@ -681,6 +723,7 @@ function WorldController({
         onHoverZone={onHoverZoneChange}
         onGroundClick={handleGroundClick}
         onSitAt={handleSitAt}
+        onOpenAnulCopy={onOpenAnulCopy}
         onActionToast={onActionToast}
       />
 
@@ -696,15 +739,19 @@ function WorldController({
 
 export function WorldCanvas({
   lang,
-  nightMode,
+  solar,
   forceOpenRoof,
   activeZone,
   fastTravelRequest,
+  sitSeatRequest,
   cameraCommand,
   standUpNonce,
   analogRef,
   onOpenZone,
+  onOpenAnulCopy,
   onNearbyZoneChange,
+  onNearbySeatChange,
+  onNearAnulChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
   onLocationChange,
@@ -713,54 +760,54 @@ export function WorldCanvas({
   onFirstInteraction,
   onSceneReady,
 }: WorldCanvasProps) {
-  const fogColor = nightMode ? '#1c2442' : '#d3ebf7';
-
   return (
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      camera={{ fov: 42, position: [2.4, 8.0, 13.6], near: 0.1, far: 160 }}
+      camera={{ fov: 42, position: [2.4, 8.0, 13.6], near: 0.1, far: 170 }}
       onCreated={() => {
         if (onSceneReady) onSceneReady();
       }}
       className="w-full h-full touch-none select-none"
     >
-      <color attach="background" args={[fogColor]} />
-      <fog attach="fog" args={[fogColor, 25, 64]} />
+      <color attach="background" args={[solar.fogColor]} />
+      <fog attach="fog" args={[solar.fogColor, 26, 68]} />
 
-      <ProceduralEnvMap nightMode={nightMode} />
-      <SkyDome nightMode={nightMode} />
+      <ProceduralEnvMap solar={solar} />
+      <SkyDome solar={solar} />
 
-      <hemisphereLight
-        args={[nightMode ? '#64748b' : '#e0f2fe', nightMode ? '#334155' : '#86c96c', nightMode ? 0.85 : 0.96]}
-      />
+      <hemisphereLight args={[solar.hemiSky, solar.hemiGround, solar.hemiIntensity]} />
       <directionalLight
-        position={[14, 20, 13]}
-        intensity={nightMode ? 0.8 : 1.52}
-        color={nightMode ? '#bae6fd' : '#fffbeb'}
+        position={solar.sunPosition}
+        intensity={solar.sunIntensity}
+        color={solar.sunColor}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0004}
         shadow-camera-near={1}
-        shadow-camera-far={56}
-        shadow-camera-left={-17}
-        shadow-camera-right={17}
-        shadow-camera-top={17}
-        shadow-camera-bottom={-17}
+        shadow-camera-far={68}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
       />
 
       <WorldController
         lang={lang}
-        nightMode={nightMode}
+        solar={solar}
         forceOpenRoof={forceOpenRoof}
         activeZone={activeZone}
         fastTravelRequest={fastTravelRequest}
+        sitSeatRequest={sitSeatRequest}
         cameraCommand={cameraCommand}
         standUpNonce={standUpNonce}
         analogRef={analogRef}
         onOpenZone={onOpenZone}
+        onOpenAnulCopy={onOpenAnulCopy}
         onNearbyZoneChange={onNearbyZoneChange}
+        onNearbySeatChange={onNearbySeatChange}
+        onNearAnulChange={onNearAnulChange}
         onHoverZoneChange={onHoverZoneChange}
         onWalkingToZoneChange={onWalkingToZoneChange}
         onLocationChange={onLocationChange}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  Armchair,
   Compass,
   Eye,
   EyeOff,
@@ -9,8 +10,11 @@ import {
   MapPin,
   MessageCircle,
   Moon,
+  Printer,
   RotateCcw,
   Sun,
+  Sunrise,
+  Sunset,
   Zap,
   ZoomIn,
   ZoomOut,
@@ -19,16 +23,19 @@ import { PROFILE_INFO } from '../data/portfolioData';
 import type { Lang, ZoneId } from '../data/portfolioData';
 import { ORDERED_ZONES, ZONE_WAYPOINTS } from '../scene3d/navigation';
 import type { SeatTarget } from '../scene3d/navigation';
+import type { SolarState } from '../scene3d/timeOfDay';
 import type { DpadVector } from '../scene3d/WorldScene';
 import { VirtualJoystick } from './VirtualJoystick';
 import { ZoneIcon } from './ZoneIcon';
 
 interface HudOverlayProps {
   lang: Lang;
-  nightMode: boolean;
+  solar: SolarState;
   forceOpenRoof: boolean;
   currentLocation: string;
   nearbyZone: ZoneId | null;
+  nearbySeat: SeatTarget | null;
+  nearAnulBooth: boolean;
   hoveredZone: ZoneId | null;
   walkingToZone: ZoneId | null;
   activeZone: ZoneId | null;
@@ -37,11 +44,13 @@ interface HudOverlayProps {
   hasInteracted: boolean;
   analogRef: MutableRefObject<DpadVector>;
   onToggleLang: () => void;
-  onToggleNight: () => void;
+  onCycleTimeMode: () => void;
   onToggleRoof: () => void;
   onSwitchTo2D: () => void;
   onFastTravel: (zoneId: ZoneId) => void;
   onOpenZoneNow: (zoneId: ZoneId) => void;
+  onOpenAnulCopy: () => void;
+  onSitSeatNow: (seat: SeatTarget) => void;
   onStandUp: () => void;
   onCameraAction: (type: 'reset' | 'zoomIn' | 'zoomOut') => void;
   onFirstInteraction: () => void;
@@ -56,10 +65,12 @@ function formatClock(): string {
 
 export function HudOverlay({
   lang,
-  nightMode,
+  solar,
   forceOpenRoof,
   currentLocation,
   nearbyZone,
+  nearbySeat,
+  nearAnulBooth,
   hoveredZone,
   walkingToZone,
   activeZone,
@@ -68,11 +79,13 @@ export function HudOverlay({
   hasInteracted,
   analogRef,
   onToggleLang,
-  onToggleNight,
+  onCycleTimeMode,
   onToggleRoof,
   onSwitchTo2D,
   onFastTravel,
   onOpenZoneNow,
+  onOpenAnulCopy,
+  onSitSeatNow,
   onStandUp,
   onCameraAction,
   onFirstInteraction,
@@ -108,13 +121,30 @@ export function HudOverlay({
 
         <button
           type="button"
-          onClick={onToggleNight}
+          onClick={onCycleTimeMode}
           className="pointer-events-auto self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border-2 border-black bg-[#FFFDF7]/95 hover:bg-[#FFE66D] text-[11px] font-extrabold nb-shadow-sm cursor-pointer transition-colors"
-          title={isId ? 'Ubah suasana Siang / Malam' : 'Toggle Day / Night mood'}
+          title={
+            isId
+              ? 'Waktu mengikuti jam aktual (klik untuk coba Fajar/Pagi/Siang/Sore/Senja/Malam)'
+              : 'Synced to real local time (click to preview Dawn/Morning/Midday/Afternoon/Sunset/Night)'
+          }
         >
-          {nightMode ? <Moon className="w-3.5 h-3.5 text-indigo-700" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
-          <span>{nightMode ? (isId ? 'Malam' : 'Night') : isId ? 'Siang' : 'Day'}</span>
+          {solar.phase === 'malam' ? (
+            <Moon className="w-3.5 h-3.5 text-indigo-700" />
+          ) : solar.phase === 'fajar' ? (
+            <Sunrise className="w-3.5 h-3.5 text-rose-500" />
+          ) : solar.phase === 'senja' ? (
+            <Sunset className="w-3.5 h-3.5 text-orange-500" />
+          ) : (
+            <Sun className="w-3.5 h-3.5 text-amber-500" />
+          )}
+          <span>{solar.label[lang]}</span>
           <span className="font-mono-tech text-zinc-500">· {clockText}</span>
+          {solar.isAuto && (
+            <span className="px-1 rounded bg-[#4ECDC4]/35 border border-black/30 text-[9px] font-black text-teal-900">
+              AUTO
+            </span>
+          )}
         </button>
       </div>
 
@@ -147,8 +177,17 @@ export function HudOverlay({
         </div>
       )}
 
-      {/* TOP-RIGHT: Lang, 2D Summary, CV, Classic */}
+      {/* TOP-RIGHT: Anul Copy, Lang, 2D Summary, CV, Classic */}
       <div className="fixed top-3 right-3 z-20 flex flex-wrap justify-end gap-1.5 max-w-[50vw]">
+        <button
+          type="button"
+          onClick={onOpenAnulCopy}
+          className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-black bg-[#00983A] hover:bg-[#007e30] text-white font-black text-xs nb-shadow-sm cursor-pointer"
+          title="Anul Copy Centre — Fotokopi, Print, Jilid & ATK"
+        >
+          <Printer className="w-3.5 h-3.5 text-[#FFE600]" />
+          <span>Anul Copy</span>
+        </button>
         <button
           type="button"
           onClick={onToggleLang}
@@ -228,21 +267,45 @@ export function HudOverlay({
         </div>
       ) : (
         !activeZone &&
-        nearbyMeta && (
-          <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => onOpenZoneNow(nearbyMeta.id)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-black font-black text-xs sm:text-sm nb-shadow cursor-pointer animate-bounce whitespace-nowrap"
-            >
-              <span className="px-1.5 py-0.5 rounded bg-black text-white font-mono-tech text-[10px]">
-                E
-              </span>
-              <ZoneIcon zoneId={nearbyMeta.id} className="w-4 h-4 shrink-0" />
-              <span>
-                {isId ? 'Buka' : 'Open'} {nearbyMeta.shortLabel[lang]} →
-              </span>
-            </button>
+        (nearbyMeta || nearbySeat || nearAnulBooth) && (
+          <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex flex-wrap items-center justify-center gap-2 max-w-[92vw]">
+            {nearbySeat && (
+              <button
+                type="button"
+                onClick={() => onSitSeatNow(nearbySeat)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-2 border-black bg-[#4ECDC4] hover:bg-[#38bdb4] text-black font-black text-xs sm:text-sm nb-shadow cursor-pointer whitespace-nowrap"
+              >
+                <Armchair className="w-4 h-4 shrink-0" />
+                <span>
+                  {isId ? 'Duduk:' : 'Sit:'} {nearbySeat.label[lang]}
+                </span>
+              </button>
+            )}
+            {nearAnulBooth && (
+              <button
+                type="button"
+                onClick={onOpenAnulCopy}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-2 border-black bg-[#00983A] hover:bg-[#007e30] text-white font-black text-xs sm:text-sm nb-shadow cursor-pointer whitespace-nowrap"
+              >
+                <Printer className="w-4 h-4 text-[#FFE600] shrink-0" />
+                <span>Anul Copy Centre →</span>
+              </button>
+            )}
+            {nearbyMeta && (
+              <button
+                type="button"
+                onClick={() => onOpenZoneNow(nearbyMeta.id)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-black font-black text-xs sm:text-sm nb-shadow cursor-pointer animate-bounce whitespace-nowrap"
+              >
+                <span className="px-1.5 py-0.5 rounded bg-black text-white font-mono-tech text-[10px]">
+                  E
+                </span>
+                <ZoneIcon zoneId={nearbyMeta.id} className="w-4 h-4 shrink-0" />
+                <span>
+                  {isId ? 'Buka' : 'Open'} {nearbyMeta.shortLabel[lang]} →
+                </span>
+              </button>
+            )}
           </div>
         )
       )}

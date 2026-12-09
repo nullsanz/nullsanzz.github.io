@@ -1,8 +1,11 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang, ZoneId } from './data/portfolioData';
 import type { SeatTarget } from './scene3d/navigation';
+import { TIME_CYCLE_ORDER, computeSolarState } from './scene3d/timeOfDay';
+import type { TimeMode } from './scene3d/timeOfDay';
 import { WorldCanvas } from './scene3d/WorldScene';
-import type { CameraCommand, DpadVector, FastTravelRequest } from './scene3d/WorldScene';
+import type { CameraCommand, DpadVector, FastTravelRequest, SitSeatRequest } from './scene3d/WorldScene';
+import { AnulCopyModal } from './components/AnulCopyModal';
 import { Fallback2DView } from './components/Fallback2DView';
 import { HudOverlay } from './components/HudOverlay';
 import { LightboxModal } from './components/PortfolioSections';
@@ -25,16 +28,21 @@ export function App() {
     detectWebGLSupport() ? '3d' : '2d',
   );
   const [lang, setLang] = useState<Lang>('id');
-  const [nightMode, setNightMode] = useState<boolean>(false);
+  const [timeMode, setTimeMode] = useState<TimeMode>('auto');
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
   const [forceOpenRoof, setForceOpenRoof] = useState<boolean>(false);
 
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
+  const [showAnulModal, setShowAnulModal] = useState<boolean>(false);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
+  const [nearbySeat, setNearbySeat] = useState<SeatTarget | null>(null);
+  const [nearAnulBooth, setNearAnulBooth] = useState<boolean>(false);
   const [hoveredZone, setHoveredZone] = useState<ZoneId | null>(null);
   const [walkingToZone, setWalkingToZone] = useState<ZoneId | null>(null);
   const [hasInteracted, setHasInteracted] = useState<boolean>(false);
   const [currentLocation, setCurrentLocation] = useState<string>('LUAR · Halaman Depan');
   const [fastTravelRequest, setFastTravelRequest] = useState<FastTravelRequest | null>(null);
+  const [sitSeatRequest, setSitSeatRequest] = useState<SitSeatRequest | null>(null);
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [sittingSeat, setSittingSeat] = useState<SeatTarget | null>(null);
   const [standUpNonce, setStandUpNonce] = useState<number>(0);
@@ -43,10 +51,42 @@ export function App() {
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [sceneReady, setSceneReady] = useState<boolean>(false);
 
+  // Sync live solar clock every 30s so sky & sun arc track actual local time automatically
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const solar = useMemo(() => computeSolarState(clockNow, timeMode), [clockNow, timeMode]);
+
   const handleActionToast = useCallback((message: string) => {
     setToastMessage(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 3200);
+  }, []);
+
+  const handleCycleTimeMode = useCallback(() => {
+    setHasInteracted(true);
+    setTimeMode((prev) => {
+      const idx = TIME_CYCLE_ORDER.indexOf(prev);
+      const next = TIME_CYCLE_ORDER[(idx + 1) % TIME_CYCLE_ORDER.length];
+      const preview = computeSolarState(new Date(), next);
+      handleActionToast(
+        next === 'auto'
+          ? lang === 'id'
+            ? `Waktu Otomatis (Jam Aktual: ${preview.label.id})`
+            : `Auto Real-Time (${preview.label.en})`
+          : lang === 'id'
+            ? `Pratinjau Suasana: ${preview.label.id}`
+            : `Preview Lighting: ${preview.label.en}`,
+      );
+      return next;
+    });
+  }, [handleActionToast, lang]);
+
+  const handleSitSeatNow = useCallback((seat: SeatTarget) => {
+    setHasInteracted(true);
+    setSitSeatRequest({ seat, nonce: Date.now() });
   }, []);
 
   // Zero-lag mutable ref shared between Free Fire-style Analog Joystick & 3D World loop
@@ -100,15 +140,22 @@ export function App() {
           <Suspense fallback={null}>
             <WorldCanvas
               lang={lang}
-              nightMode={nightMode}
+              solar={solar}
               forceOpenRoof={forceOpenRoof}
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
+              sitSeatRequest={sitSeatRequest}
               cameraCommand={cameraCommand}
               standUpNonce={standUpNonce}
               analogRef={analogRef}
               onOpenZone={handleOpenZone}
+              onOpenAnulCopy={() => {
+                setHasInteracted(true);
+                setShowAnulModal(true);
+              }}
               onNearbyZoneChange={setNearbyZone}
+              onNearbySeatChange={setNearbySeat}
+              onNearAnulChange={setNearAnulBooth}
               onHoverZoneChange={setHoveredZone}
               onWalkingToZoneChange={setWalkingToZone}
               onLocationChange={setCurrentLocation}
@@ -121,10 +168,12 @@ export function App() {
 
           <HudOverlay
             lang={lang}
-            nightMode={nightMode}
+            solar={solar}
             forceOpenRoof={forceOpenRoof}
             currentLocation={currentLocation}
             nearbyZone={nearbyZone}
+            nearbySeat={nearbySeat}
+            nearAnulBooth={nearAnulBooth}
             hoveredZone={hoveredZone}
             walkingToZone={walkingToZone}
             activeZone={activeZone}
@@ -133,11 +182,16 @@ export function App() {
             hasInteracted={hasInteracted}
             analogRef={analogRef}
             onToggleLang={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
-            onToggleNight={() => setNightMode((n) => !n)}
+            onCycleTimeMode={handleCycleTimeMode}
             onToggleRoof={() => setForceOpenRoof((r) => !r)}
             onSwitchTo2D={() => setViewMode('2d')}
             onFastTravel={handleFastTravel}
             onOpenZoneNow={handleOpenZone}
+            onOpenAnulCopy={() => {
+              setHasInteracted(true);
+              setShowAnulModal(true);
+            }}
+            onSitSeatNow={handleSitSeatNow}
             onStandUp={() => setStandUpNonce((n) => n + 1)}
             onCameraAction={handleCameraAction}
             onFirstInteraction={handleFirstInteraction}
@@ -151,6 +205,10 @@ export function App() {
               onSelectZone={handleOpenZone}
               onOpenLightbox={setLightbox}
             />
+          )}
+
+          {showAnulModal && (
+            <AnulCopyModal lang={lang} onClose={() => setShowAnulModal(false)} />
           )}
         </div>
       )}

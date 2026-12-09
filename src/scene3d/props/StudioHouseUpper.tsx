@@ -5,14 +5,15 @@ import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
 import { RoundedBox } from '../StudioPrimitives';
 import { DOOR_Z } from '../navigation';
+import type { SolarState } from '../timeOfDay';
 
 interface StudioHouseUpperProps {
   pbr: StudioPbrLibrary;
-  nightMode: boolean;
+  solar: SolarState;
   isCutaway: boolean;
 }
 
-export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpperProps) {
+export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProps) {
   const groupRef = useRef<THREE.Group>(null);
   const progressRef = useRef(isCutaway ? 1 : 0);
 
@@ -67,9 +68,10 @@ export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpper
     }
   });
 
-  const wallTint = nightMode ? '#7a8799' : '#ffffff';
-  const roofTint = nightMode ? '#8a6d62' : '#ffffff';
-  const woodTint = nightMode ? '#9c8370' : '#ffffff';
+  const nightMode = solar.lampsOn;
+  const wallTint = solar.ambientTint.wall;
+  const roofTint = solar.ambientTint.roof;
+  const woodTint = solar.ambientTint.wood;
 
   return (
     <group ref={groupRef}>

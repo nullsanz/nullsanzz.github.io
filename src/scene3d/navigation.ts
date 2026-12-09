@@ -52,6 +52,8 @@ export const OBSTACLE_RECTS: RectCollider[] = [
   { minX: -6.55, maxX: -3.45, minZ: 3.45, maxZ: 5.15 },
   // Tiang plang depan
   { minX: -2.95, maxX: -0.8, minZ: 3.3, maxZ: 4.12 },
+  // Booth Fotokopi & X-Banner Anul Copy Centre (kanan pintu depan)
+  { minX: 2.1, maxX: 3.45, minZ: 3.15, maxZ: 4.05 },
   // Meja bistro kafe teras timur (kursi bisa diduduki!)
   { minX: 4.75, maxX: 5.75, minZ: 3.9, maxZ: 4.8 },
   // Bar kopi & dispenser air indoor dinding utara kiri
@@ -163,6 +165,114 @@ export const ORDERED_ZONES: ZoneWaypoint[] = [
   ZONE_WAYPOINTS.terminal,
   ZONE_WAYPOINTS.contact,
 ];
+
+export const ANUL_COPY_URL = 'https://anulcopycentre.vercel.app';
+export const ANUL_BOOTH_POS: Vec2 = { x: 2.75, z: 3.55 };
+
+/** Master registry of all 11 sit-able seats across studio & front terrace */
+export const STUDIO_SEATS: SeatTarget[] = [
+  {
+    id: 'dev-chair-left',
+    label: { id: 'Kursi Kerja Kiri', en: 'Left Dev Chair' },
+    seatAt: { x: -1.3, z: -2.62 },
+    seatY: 0.14,
+    approachAt: { x: -1.3, z: -1.78 },
+    yaw: Math.PI,
+  },
+  {
+    id: 'dev-chair-mid',
+    label: { id: 'Kursi Kerja Utama', en: 'Main Dev Chair' },
+    seatAt: { x: 0, z: -2.62 },
+    seatY: 0.14,
+    approachAt: { x: 0, z: -1.78 },
+    yaw: Math.PI,
+  },
+  {
+    id: 'dev-chair-right',
+    label: { id: 'Kursi Kerja Kanan', en: 'Right Dev Chair' },
+    seatAt: { x: 1.3, z: -2.62 },
+    seatY: 0.14,
+    approachAt: { x: 1.3, z: -1.78 },
+    yaw: Math.PI,
+  },
+  {
+    id: 'stool-east',
+    label: { id: 'Kursi Diskusi', en: 'Meeting Stool' },
+    seatAt: { x: -5.48, z: -3.75 },
+    seatY: 0.16,
+    approachAt: { x: -4.4, z: -3.75 },
+    yaw: -Math.PI / 2,
+  },
+  {
+    id: 'stool-south',
+    label: { id: 'Kursi Diskusi', en: 'Meeting Stool' },
+    seatAt: { x: -6.7, z: -2.72 },
+    seatY: 0.16,
+    approachAt: { x: -6.25, z: -2.15 },
+    yaw: Math.PI,
+  },
+  {
+    id: 'stool-north',
+    label: { id: 'Kursi Diskusi', en: 'Meeting Stool' },
+    seatAt: { x: -6.7, z: -5.28 },
+    seatY: 0.16,
+    approachAt: { x: -6.7, z: -5.95 },
+    yaw: 0,
+  },
+  {
+    id: 'sofa-north',
+    label: { id: 'Sofa Cinema Kiri', en: 'Left Cinema Sofa' },
+    seatAt: { x: 6.07, z: -1.15 },
+    seatY: 0.14,
+    approachAt: { x: 4.55, z: -1.15 },
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'sofa-south',
+    label: { id: 'Sofa Cinema Kanan', en: 'Right Cinema Sofa' },
+    seatAt: { x: 6.07, z: -0.15 },
+    seatY: 0.14,
+    approachAt: { x: 4.55, z: -0.15 },
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'chair-terminal',
+    label: { id: 'Kursi Terminal', en: 'Terminal Chair' },
+    seatAt: { x: 7.52, z: -5.58 },
+    seatY: 0.14,
+    approachAt: { x: 6.4, z: -5.58 },
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'bistro-chair-west',
+    label: { id: 'Kursi Kafe Teras', en: 'Terrace Cafe Chair' },
+    seatAt: { x: 4.33, z: 4.35 },
+    seatY: 0.14,
+    approachAt: { x: 4.15, z: 4.95 },
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'bistro-chair-east',
+    label: { id: 'Kursi Kafe Teras', en: 'Terrace Cafe Chair' },
+    seatAt: { x: 6.17, z: 4.35 },
+    seatY: 0.14,
+    approachAt: { x: 6.78, z: 4.35 },
+    yaw: -Math.PI / 2,
+  },
+];
+
+export function findNearestSeat(pos: Vec2, maxDist = 2.2): SeatTarget | null {
+  let best: SeatTarget | null = null;
+  let bestD = maxDist;
+  for (const s of STUDIO_SEATS) {
+    const d = Math.hypot(pos.x - s.seatAt.x, pos.z - s.seatAt.z);
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best;
+}
 
 function isBlockedPoint(x: number, z: number, margin = AVATAR_RADIUS): boolean {
   if (

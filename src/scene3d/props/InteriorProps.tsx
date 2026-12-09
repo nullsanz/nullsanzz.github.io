@@ -58,6 +58,13 @@ function ErgonomicChair({
         document.body.style.cursor = 'auto';
       }}
     >
+      {/* Generous invisible hitbox so mobile thumbs & desktop clicks hit the chair effortlessly */}
+      {seatTarget && (
+        <mesh position={[0, 0.56, 0.04]}>
+          <boxGeometry args={[0.82, 1.12, 0.82]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
       {([0, 1, 2, 3, 4] as const).map((idx) => {
         const ang = (idx * Math.PI * 2) / 5;
         return (
@@ -484,6 +491,11 @@ export function MeetingStation({
             document.body.style.cursor = 'auto';
           }}
         >
+          {/* Invisible enlarged tap hitbox */}
+          <mesh position={[0, 0.34, 0]}>
+            <cylinderGeometry args={[0.38, 0.38, 0.68, 12]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
           <mesh position={[0, 0.24, 0]} castShadow>
             <cylinderGeometry args={[0.05, 0.18, 0.48, 12]} />
             <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.45} roughness={0.42} />
@@ -856,6 +868,10 @@ export function MediaLounge({
               document.body.style.cursor = 'auto';
             }}
           >
+            <mesh position={[0, 0.16, 0]}>
+              <boxGeometry args={[0.96, 0.72, 1.02]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
             <RoundedBox args={[0.74, 0.16, 0.94]} radius={0.06} castShadow>
               <meshStandardMaterial
                 color="#f28b9c"

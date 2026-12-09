@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { ZoneId } from '../data/portfolioData';
 import type { PbrTextureSet } from './pbrTextures';
 import { useProceduralTexture } from './pbrTextures';
+import type { SolarState } from './timeOfDay';
 
 interface RoundedBoxProps {
   args: [number, number, number];
@@ -52,7 +53,7 @@ export function RoundedBox({
   );
 }
 
-export function ProceduralEnvMap({ nightMode }: { nightMode: boolean }) {
+export function ProceduralEnvMap({ solar }: { solar: SolarState }) {
   const { gl, scene } = useThree();
 
   useEffect(() => {
@@ -69,21 +70,33 @@ export function ProceduralEnvMap({ nightMode }: { nightMode: boolean }) {
   }, [gl, scene]);
 
   useEffect(() => {
-    scene.environmentIntensity = nightMode ? 0.16 : 0.34;
-  }, [scene, nightMode]);
+    scene.environmentIntensity = solar.envIntensity;
+  }, [scene, solar.envIntensity]);
 
   return null;
 }
 
-export function SkyDome({ nightMode }: { nightMode: boolean }) {
+const STAR_SEEDS = Array.from({ length: 56 }, (_, i) => {
+  const a = (i * 2.399963) % (Math.PI * 2);
+  const elev = 0.22 + ((i * 19) % 100) / 150;
+  const r = 98;
+  return [
+    Math.cos(a) * Math.cos(elev) * r,
+    Math.sin(elev) * r + 8,
+    Math.sin(a) * Math.cos(elev) * r,
+    0.26 + (i % 3) * 0.14,
+  ] as const;
+});
+
+export function SkyDome({ solar }: { solar: SolarState }) {
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uTop: { value: new THREE.Color('#6db6e4') },
-        uHorizon: { value: new THREE.Color('#d3ebf7') },
-        uBottom: { value: new THREE.Color('#b6dca6') },
+        uTop: { value: new THREE.Color(solar.skyTop) },
+        uHorizon: { value: new THREE.Color(solar.skyHorizon) },
+        uBottom: { value: new THREE.Color(solar.skyBottom) },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -101,32 +114,75 @@ export function SkyDome({ nightMode }: { nightMode: boolean }) {
         void main() {
           float h = normalize(vWorldPos).y;
           vec3 col = h >= 0.0
-            ? mix(uHorizon, uTop, pow(clamp(h, 0.0, 1.0), 0.65))
+            ? mix(uHorizon, uTop, pow(clamp(h, 0.0, 1.0), 0.62))
             : mix(uHorizon, uBottom, clamp(-h * 3.0, 0.0, 1.0));
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (nightMode) {
-      material.uniforms.uTop.value.set('#0b1024');
-      material.uniforms.uHorizon.value.set('#1c2442');
-      material.uniforms.uBottom.value.set('#141c2c');
-    } else {
-      material.uniforms.uTop.value.set('#6db6e4');
-      material.uniforms.uHorizon.value.set('#d3ebf7');
-      material.uniforms.uBottom.value.set('#a8d198');
-    }
-  }, [material, nightMode]);
+    material.uniforms.uTop.value.set(solar.skyTop);
+    material.uniforms.uHorizon.value.set(solar.skyHorizon);
+    material.uniforms.uBottom.value.set(solar.skyBottom);
+  }, [material, solar.skyTop, solar.skyHorizon, solar.skyBottom]);
 
   useEffect(() => () => material.dispose(), [material]);
 
   return (
-    <mesh material={material} position={[0, 0, 0]} frustumCulled={false}>
-      <sphereGeometry args={[115, 24, 16]} />
-    </mesh>
+    <group>
+      <mesh material={material} position={[0, 0, 0]} frustumCulled={false}>
+        <sphereGeometry args={[118, 24, 16]} />
+      </mesh>
+
+      {/* Moving Real-Time Sun Disc (East -> Overhead -> West) */}
+      {solar.showSun && (
+        <group position={solar.celestialPos}>
+          <mesh>
+            <sphereGeometry args={[3.8, 20, 20]} />
+            <meshBasicMaterial color={solar.phase === 'senja' || solar.phase === 'fajar' ? '#fb923c' : '#fef08a'} />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[6.4, 20, 20]} />
+            <meshBasicMaterial
+              color={solar.phase === 'senja' ? '#fda4af' : '#fde68a'}
+              transparent
+              opacity={0.28}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* Glowing Night Moon */}
+      {solar.showMoon && (
+        <group position={solar.celestialPos}>
+          <mesh>
+            <sphereGeometry args={[3.1, 20, 20]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[5.4, 20, 20]} />
+            <meshBasicMaterial color="#93c5fd" transparent opacity={0.22} depthWrite={false} />
+          </mesh>
+        </group>
+      )}
+
+      {/* Starfield at Night / Dawn / Sunset */}
+      {solar.showStars &&
+        STAR_SEEDS.map(([sx, sy, sz, sr], idx) => (
+          <mesh key={idx} position={[sx, sy, sz]}>
+            <sphereGeometry args={[sr, 6, 6]} />
+            <meshBasicMaterial
+              color={idx % 3 === 0 ? '#fef9c3' : '#e0f2fe'}
+              transparent
+              opacity={solar.isNight ? 0.92 : 0.4}
+            />
+          </mesh>
+        ))}
+    </group>
   );
 }
 

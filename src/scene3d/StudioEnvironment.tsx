@@ -25,10 +25,11 @@ import {
 import { TrafficCars } from './props/TrafficCars';
 import { StudioHouseUpper } from './props/StudioHouseUpper';
 import { StudioLivingProps } from './props/StudioLivingProps';
+import type { SolarState } from './timeOfDay';
 
 interface StudioEnvironmentProps {
   lang: Lang;
-  nightMode: boolean;
+  solar: SolarState;
   isRoofCutaway: boolean;
   activeZone: ZoneId | null;
   nearbyZone: ZoneId | null;
@@ -38,6 +39,7 @@ interface StudioEnvironmentProps {
   onHoverZone: (zoneId: ZoneId | null) => void;
   onGroundClick: (target: Vec2, deltaPx: number) => void;
   onSitAt: (seat: SeatTarget) => void;
+  onOpenAnulCopy: () => void;
   onActionToast: (message: string) => void;
 }
 
@@ -45,7 +47,7 @@ const ROAD_DASHES = Array.from({ length: 44 }, (_, i) => -86 + i * 4);
 
 export function StudioEnvironment({
   lang,
-  nightMode,
+  solar,
   isRoofCutaway,
   activeZone,
   nearbyZone,
@@ -55,9 +57,11 @@ export function StudioEnvironment({
   onHoverZone,
   onGroundClick,
   onSitAt,
+  onOpenAnulCopy,
   onActionToast,
 }: StudioEnvironmentProps) {
   const pbr = useStudioPbrTextures();
+  const nightMode = solar.lampsOn;
 
   const entranceHeaderTex = useProceduralTexture(
     (ctx, w, h) => {
@@ -83,11 +87,11 @@ export function StudioEnvironment({
     onGroundClick({ x: e.point.x, z: e.point.z }, e.delta);
   };
 
-  const lawnTint = nightMode ? '#4a6b4d' : '#ffffff';
-  const roadTint = nightMode ? '#64748b' : '#ffffff';
-  const paverTint = nightMode ? '#8a867e' : '#ffffff';
-  const parquetTint = nightMode ? '#8c7e6d' : '#ffffff';
-  const wallTint = nightMode ? '#64748b' : '#ffffff';
+  const lawnTint = solar.ambientTint.lawn;
+  const roadTint = solar.ambientTint.road;
+  const paverTint = solar.ambientTint.paver;
+  const parquetTint = solar.ambientTint.parquet;
+  const wallTint = solar.ambientTint.wall;
 
   return (
     <group>
@@ -349,7 +353,7 @@ export function StudioEnvironment({
       <EntranceDecor pbr={pbr} />
 
       {/* Full Upper Story + Pitched Shingled Roof (Auto-Cutaway when inside studio) */}
-      <StudioHouseUpper pbr={pbr} nightMode={nightMode} isCutaway={isRoofCutaway} />
+      <StudioHouseUpper pbr={pbr} solar={solar} isCutaway={isRoofCutaway} />
 
       {nightMode && (
         <>
@@ -496,13 +500,14 @@ export function StudioEnvironment({
         />
       </InteractiveZone>
 
-      {/* === 2 STUDIO CATS (MOCHI & NEKO) + CLOCK + SPEAKERS + BISTRO CAFE + BICYCLE === */}
+      {/* === 2 STUDIO CATS (MOCHI & NEKO) + ANUL COPY CENTRE + CLOCK + SPEAKERS + BISTRO CAFE + BICYCLE === */}
       <StudioLivingProps
         lang={lang}
         nightMode={nightMode}
         pbr={pbr}
         canTriggerClick={canTriggerClick}
         onSitAt={onSitAt}
+        onOpenAnulCopy={onOpenAnulCopy}
         onActionToast={onActionToast}
       />
 
