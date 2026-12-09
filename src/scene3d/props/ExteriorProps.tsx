@@ -1,16 +1,15 @@
 import type { Lang } from '../../data/portfolioData';
+import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
 import { PottedPlant, RoundedBox, SteamWisps } from '../StudioPrimitives';
 
-export function SignPostProp({ lang }: { lang: Lang }) {
+export function SignPostProp({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrary }) {
   const signTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#FFFDF7';
       ctx.fillRect(0, 0, w, h);
-      // Top yellow banner header
       ctx.fillStyle = '#FFE66D';
       ctx.fillRect(0, 0, w, 175);
-      // Crisp frame border
       ctx.strokeStyle = '#18181b';
       ctx.lineWidth = 18;
       ctx.strokeRect(12, 12, w - 24, h - 24);
@@ -32,7 +31,6 @@ export function SignPostProp({ lang }: { lang: Lang }) {
         255,
       );
 
-      // Pill CTA inside board
       ctx.fillStyle = '#4ECDC4';
       ctx.fillRect(150, 315, w - 300, 96);
       ctx.strokeStyle = '#18181b';
@@ -53,20 +51,31 @@ export function SignPostProp({ lang }: { lang: Lang }) {
 
   return (
     <group position={[-1.85, 0, 3.6]}>
-      {/* Wooden Timber Posts with Stone Bases */}
       {([-0.82, 0.82] as const).map((px) => (
         <group key={px} position={[px, 0, 0]}>
           <RoundedBox args={[0.22, 0.14, 0.22]} radius={0.03} position={[0, 0.07, 0]} castShadow receiveShadow>
-            <meshStandardMaterial color="#94a3b8" roughness={0.85} />
+            <meshStandardMaterial
+              map={pbr.paver.map}
+              bumpMap={pbr.paver.bumpMap}
+              bumpScale={0.015}
+              color="#cbd5e1"
+              roughness={0.85}
+            />
           </RoundedBox>
           <mesh position={[0, 1.05, 0]} castShadow>
             <cylinderGeometry args={[0.068, 0.076, 2.0, 14]} />
-            <meshStandardMaterial color="#7c4d2b" roughness={0.82} />
+            <meshStandardMaterial
+              map={pbr.furnitureWalnut.map}
+              bumpMap={pbr.furnitureWalnut.bumpMap}
+              bumpScale={0.018}
+              roughnessMap={pbr.furnitureWalnut.roughnessMap}
+              roughness={0.76}
+            />
           </mesh>
         </group>
       ))}
 
-      {/* Mini Pitched Protective Roof Overhang */}
+      {/* Pitched Walnut Roof Overhang */}
       <RoundedBox
         args={[2.22, 0.1, 0.44]}
         radius={0.025}
@@ -74,7 +83,13 @@ export function SignPostProp({ lang }: { lang: Lang }) {
         rotation={[0.24, 0, 0]}
         castShadow
       >
-        <meshStandardMaterial color="#5c3a21" roughness={0.78} />
+        <meshStandardMaterial
+          map={pbr.furnitureWalnut.map}
+          bumpMap={pbr.furnitureWalnut.bumpMap}
+          bumpScale={0.018}
+          color="#a88a74"
+          roughness={0.72}
+        />
       </RoundedBox>
       <RoundedBox
         args={[2.22, 0.1, 0.44]}
@@ -83,12 +98,23 @@ export function SignPostProp({ lang }: { lang: Lang }) {
         rotation={[-0.24, 0, 0]}
         castShadow
       >
-        <meshStandardMaterial color="#5c3a21" roughness={0.78} />
+        <meshStandardMaterial
+          map={pbr.furnitureWalnut.map}
+          bumpMap={pbr.furnitureWalnut.bumpMap}
+          bumpScale={0.018}
+          color="#a88a74"
+          roughness={0.72}
+        />
       </RoundedBox>
 
       {/* Main Board Frame */}
       <RoundedBox args={[2.0, 1.04, 0.14]} radius={0.04} position={[0, 1.46, 0]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.55} />
+        <meshStandardMaterial
+          map={pbr.brushedMetal.map}
+          color="#1e293b"
+          roughness={0.48}
+          metalness={0.35}
+        />
       </RoundedBox>
       <mesh position={[0, 1.46, 0.074]}>
         <planeGeometry args={[1.86, 0.92]} />
@@ -99,15 +125,27 @@ export function SignPostProp({ lang }: { lang: Lang }) {
         <meshBasicMaterial map={signTex} />
       </mesh>
 
-      {/* Cozy Wooden Planter Box at Base */}
+      {/* Wooden Planter Box */}
       <RoundedBox args={[1.45, 0.24, 0.34]} radius={0.03} position={[0, 0.12, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#a47148" roughness={0.78} />
+        <meshStandardMaterial
+          map={pbr.furnitureOak.map}
+          bumpMap={pbr.furnitureOak.bumpMap}
+          bumpScale={0.016}
+          color="#d4a373"
+          roughness={0.74}
+        />
       </RoundedBox>
       {([-0.45, 0, 0.45] as const).map((bx, i) => (
         <group key={bx} position={[bx, 0.28, 0]}>
           <mesh castShadow>
             <dodecahedronGeometry args={[0.13, 1]} />
-            <meshStandardMaterial color={i === 1 ? '#57b058' : '#6cc268'} roughness={0.8} />
+            <meshStandardMaterial
+              map={pbr.foliageLeaf.map}
+              bumpMap={pbr.foliageLeaf.bumpMap}
+              bumpScale={0.02}
+              color={i === 1 ? '#57b058' : '#6cc268'}
+              roughness={0.8}
+            />
           </mesh>
           <mesh position={[0, 0.1, 0.05]}>
             <sphereGeometry args={[0.035, 8, 8]} />
@@ -119,7 +157,15 @@ export function SignPostProp({ lang }: { lang: Lang }) {
   );
 }
 
-export function CoffeeCart({ lang, nightMode }: { lang: Lang; nightMode: boolean }) {
+export function CoffeeCart({
+  lang,
+  nightMode,
+  pbr,
+}: {
+  lang: Lang;
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+}) {
   const menuTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#fffbeb';
@@ -178,122 +224,165 @@ export function CoffeeCart({ lang, nightMode }: { lang: Lang; nightMode: boolean
 
   return (
     <group position={[-4.9, 0, 4.35]}>
-      {/* Main Cart Cabinet (Rounded) */}
+      {/* Main Cart Cabinet (Textured Plaster Cream) */}
       <RoundedBox args={[2.35, 0.9, 1.12]} radius={0.06} position={[0, 0.56, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#f6efe2" roughness={0.68} />
+        <meshStandardMaterial
+          map={pbr.plaster.map}
+          bumpMap={pbr.plaster.bumpMap}
+          bumpScale={0.012}
+          color="#fdf6ea"
+          roughness={0.68}
+        />
       </RoundedBox>
-      {/* Decorative Terracotta Waist Trim */}
       <RoundedBox args={[2.38, 0.14, 1.15]} radius={0.03} position={[0, 0.24, 0]}>
-        <meshStandardMaterial color="#d97757" roughness={0.6} />
+        <meshStandardMaterial
+          map={pbr.terracottaClay.map}
+          bumpMap={pbr.terracottaClay.bumpMap}
+          bumpScale={0.01}
+          color="#d97757"
+          roughness={0.6}
+        />
       </RoundedBox>
-      {/* Warm Walnut Countertop */}
+      {/* Walnut Grain Countertop */}
       <RoundedBox args={[2.52, 0.11, 1.28]} radius={0.04} position={[0, 1.04, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#9c6644" roughness={0.48} />
+        <meshStandardMaterial
+          map={pbr.furnitureWalnut.map}
+          bumpMap={pbr.furnitureWalnut.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.furnitureWalnut.roughnessMap}
+          roughness={0.48}
+        />
       </RoundedBox>
 
-      {/* Crisp Front Menu Board */}
       <mesh position={[0, 0.62, 0.57]}>
         <planeGeometry args={[1.64, 0.72]} />
         <meshBasicMaterial map={menuTex} />
       </mesh>
 
-      {/* Spoked Cart Wheels */}
+      {/* Rubber Tread Wheels */}
       {([-0.88, 0.88] as const).map((wx) => (
         <group key={wx} position={[wx, 0.18, 0.54]} rotation={[Math.PI / 2, 0, 0]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.18, 0.18, 0.1, 18]} />
-            <meshStandardMaterial color="#27272a" roughness={0.75} />
+            <meshStandardMaterial map={pbr.tireTread.map} bumpMap={pbr.tireTread.bumpMap} roughness={0.82} />
           </mesh>
           <mesh position={[0, 0.055, 0]}>
             <cylinderGeometry args={[0.09, 0.09, 0.02, 14]} />
-            <meshStandardMaterial color="#d4a373" roughness={0.5} />
+            <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.5} />
           </mesh>
         </group>
       ))}
 
-      {/* Detailed 2-Group Brushed Steel Espresso Machine */}
+      {/* Brushed Stainless Steel 2-Group Espresso Machine */}
       <group position={[-0.68, 1.09, -0.14]}>
         <RoundedBox args={[0.56, 0.44, 0.4]} radius={0.04} position={[0, 0.22, 0]} castShadow>
-          <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.3} />
+          <meshStandardMaterial
+            map={pbr.brushedMetal.map}
+            bumpMap={pbr.brushedMetal.bumpMap}
+            bumpScale={0.01}
+            roughnessMap={pbr.brushedMetal.roughnessMap}
+            metalness={0.68}
+            roughness={0.28}
+          />
         </RoundedBox>
         <RoundedBox args={[0.52, 0.12, 0.14]} radius={0.02} position={[0, 0.36, 0.22]} castShadow>
-          <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.4} />
+          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.35} />
         </RoundedBox>
-        {/* Twin Pressure Gauges */}
         {([-0.14, 0.14] as const).map((gx) => (
           <mesh key={gx} position={[gx, 0.25, 0.205]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.045, 0.045, 0.015, 14]} />
-            <meshStandardMaterial color="#fffbeb" roughness={0.4} />
+            <meshStandardMaterial color="#fffbeb" roughness={0.35} />
           </mesh>
         ))}
-        {/* Drip Tray */}
         <RoundedBox args={[0.5, 0.04, 0.16]} radius={0.01} position={[0, 0.02, 0.22]}>
-          <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#64748b" metalness={0.7} roughness={0.3} />
         </RoundedBox>
       </group>
 
-      {/* Glass Pastry Showcase + Croissants */}
+      {/* Reflective Glass Pastry Showcase */}
       <group position={[0.16, 1.09, -0.05]}>
         <RoundedBox args={[0.62, 0.36, 0.42]} radius={0.03} position={[0, 0.18, 0]}>
-          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.36} roughness={0.12} />
+          <meshPhysicalMaterial
+            color="#e0f2fe"
+            transparent
+            opacity={0.32}
+            roughness={0.08}
+            clearcoat={0.9}
+          />
         </RoundedBox>
         <RoundedBox args={[0.64, 0.035, 0.44]} radius={0.01} position={[0, 0.02, 0]}>
-          <meshStandardMaterial color="#7c4d2b" roughness={0.6} />
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.58} />
         </RoundedBox>
         {([-0.15, 0.02, 0.17] as const).map((cx) => (
           <mesh key={cx} position={[cx, 0.09, 0]} rotation={[0, 0.3, 0]} castShadow>
             <capsuleGeometry args={[0.048, 0.07, 6, 10]} />
-            <meshStandardMaterial color="#d9822b" roughness={0.65} />
+            <meshStandardMaterial color="#d9822b" roughness={0.62} />
           </mesh>
         ))}
       </group>
 
-      {/* Coffee Cups + Animated Steam */}
+      {/* Steaming Coffee Cups */}
       <group position={[0.84, 1.18, 0.14]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.068, 0.052, 0.17, 14]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.35} />
+          <meshStandardMaterial map={pbr.terracottaClay.map} color="#ffffff" roughness={0.32} />
         </mesh>
         <SteamWisps position={[0, 0.11, 0]} />
       </group>
       <mesh position={[0.98, 1.17, -0.1]} castShadow>
         <cylinderGeometry args={[0.064, 0.05, 0.16, 14]} />
-        <meshStandardMaterial color="#FFE66D" roughness={0.35} />
+        <meshStandardMaterial map={pbr.terracottaClay.map} color="#FFE66D" roughness={0.32} />
       </mesh>
 
-      {/* Canopy Support Poles */}
+      {/* Brushed Steel Canopy Poles */}
       {([-1.12, 1.12] as const).map((px) =>
         ([-0.48, 0.48] as const).map((pz) => (
           <mesh key={`${px}-${pz}`} position={[px, 1.72, pz]} castShadow>
             <cylinderGeometry args={[0.036, 0.036, 1.38, 10]} />
-            <meshStandardMaterial color="#334155" metalness={0.35} roughness={0.45} />
+            <meshStandardMaterial
+              map={pbr.brushedMetal.map}
+              color="#475569"
+              metalness={0.55}
+              roughness={0.38}
+            />
           </mesh>
         )),
       )}
 
-      {/* Striped Awning Canopy with Scalloped Front Edge */}
+      {/* Woven Canvas Striped Scalloped Awning */}
       <group position={[0, 2.42, 0]} rotation={[0.08, 0, 0]}>
         {([-1.05, -0.7, -0.35, 0, 0.35, 0.7, 1.05] as const).map((sx, idx) => (
           <group key={sx} position={[sx, 0, 0]}>
             <RoundedBox args={[0.35, 0.12, 1.52]} radius={0.03} castShadow>
-              <meshStandardMaterial color={idx % 2 === 0 ? '#d97706' : '#fef3c7'} roughness={0.65} />
+              <meshStandardMaterial
+                map={pbr.awningCanvas.map}
+                bumpMap={pbr.awningCanvas.bumpMap}
+                bumpScale={0.015}
+                color={idx % 2 === 0 ? '#d97706' : '#fef3c7'}
+                roughness={0.78}
+              />
             </RoundedBox>
-            {/* Front Valance Scallop */}
             <mesh position={[0, -0.1, 0.74]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.17, 0.17, 0.05, 14]} />
-              <meshStandardMaterial color={idx % 2 === 0 ? '#d97706' : '#fef3c7'} roughness={0.65} />
+              <meshStandardMaterial
+                map={pbr.awningCanvas.map}
+                bumpMap={pbr.awningCanvas.bumpMap}
+                bumpScale={0.012}
+                color={idx % 2 === 0 ? '#d97706' : '#fef3c7'}
+                roughness={0.78}
+              />
             </mesh>
           </group>
         ))}
       </group>
 
-      {/* Side A-Frame Chalkboard */}
+      {/* Side A-Frame Walnut Chalkboard */}
       <group position={[-1.48, 0, 0.42]} rotation={[0, 0.42, 0]}>
         <RoundedBox args={[0.56, 0.76, 0.06]} radius={0.02} position={[0, 0.38, 0.07]} rotation={[-0.14, 0, 0]} castShadow>
-          <meshStandardMaterial color="#7c4d2b" roughness={0.75} />
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.72} />
         </RoundedBox>
         <RoundedBox args={[0.56, 0.76, 0.06]} radius={0.02} position={[0, 0.38, -0.07]} rotation={[0.14, 0, 0]} castShadow>
-          <meshStandardMaterial color="#7c4d2b" roughness={0.75} />
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.72} />
         </RoundedBox>
         <mesh position={[0, 0.39, 0.105]} rotation={[-0.14, 0, 0]}>
           <planeGeometry args={[0.48, 0.66]} />
@@ -301,7 +390,6 @@ export function CoffeeCart({ lang, nightMode }: { lang: Lang; nightMode: boolean
         </mesh>
       </group>
 
-      {/* Warm Cafe Under-Canopy Light */}
       {nightMode && (
         <pointLight position={[0, 2.15, 0.45]} color="#fde68a" intensity={2.6} distance={6.5} />
       )}
@@ -309,111 +397,74 @@ export function CoffeeCart({ lang, nightMode }: { lang: Lang; nightMode: boolean
   );
 }
 
-export function ParkCar({
-  position = [4.8, 0, 7.65],
-  bodyColor = '#60a5fa',
-  cabinColor = '#93c5fd',
-  nightMode = false,
+export function TreeProp({
+  position,
+  scale = 1,
+  pbr,
 }: {
-  position?: [number, number, number];
-  bodyColor?: string;
-  cabinColor?: string;
-  nightMode?: boolean;
+  position: [number, number, number];
+  scale?: number;
+  pbr: StudioPbrLibrary;
 }) {
   return (
-    <group position={position} rotation={[0, -0.05, 0]}>
-      {/* Lower Bumper Skirt */}
-      <RoundedBox args={[2.68, 0.24, 1.38]} radius={0.06} position={[0, 0.28, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#334155" roughness={0.6} />
-      </RoundedBox>
-      {/* Main Sculpted Chassis */}
-      <RoundedBox args={[2.62, 0.46, 1.36]} radius={0.12} position={[0, 0.54, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={bodyColor} roughness={0.32} metalness={0.18} />
-      </RoundedBox>
-      {/* Rounded Cabin Roof */}
-      <RoundedBox args={[1.48, 0.46, 1.16]} radius={0.14} position={[0.14, 0.92, 0]} castShadow>
-        <meshStandardMaterial color={cabinColor} roughness={0.28} metalness={0.12} />
-      </RoundedBox>
-      {/* Glossy Tinted Window Band */}
-      <RoundedBox args={[1.52, 0.3, 1.1]} radius={0.06} position={[0.14, 0.91, 0]}>
-        <meshPhysicalMaterial color="#1e293b" roughness={0.12} metalness={0.25} clearcoat={0.6} />
-      </RoundedBox>
-      {/* Side Mirrors */}
-      {([-0.68, 0.68] as const).map((mz) => (
-        <RoundedBox key={mz} args={[0.1, 0.08, 0.14]} radius={0.025} position={[-0.45, 0.78, mz]} castShadow>
-          <meshStandardMaterial color={bodyColor} roughness={0.35} />
-        </RoundedBox>
-      ))}
-      {/* Front Grille + Warm Headlights */}
-      <RoundedBox args={[0.04, 0.16, 0.52]} radius={0.015} position={[-1.31, 0.46, 0]}>
-        <meshStandardMaterial color="#18181b" roughness={0.5} />
-      </RoundedBox>
-      {([-0.44, 0.44] as const).map((lz) => (
-        <RoundedBox key={lz} args={[0.05, 0.14, 0.22]} radius={0.025} position={[-1.3, 0.54, lz]}>
-          <meshStandardMaterial
-            color="#fef9c3"
-            emissive="#fde047"
-            emissiveIntensity={nightMode ? 1.4 : 0.35}
-          />
-        </RoundedBox>
-      ))}
-      {/* Rear Taillights */}
-      {([-0.44, 0.44] as const).map((lz) => (
-        <RoundedBox key={lz} args={[0.05, 0.13, 0.22]} radius={0.02} position={[1.3, 0.54, lz]}>
-          <meshStandardMaterial
-            color="#ef4444"
-            emissive="#ef4444"
-            emissiveIntensity={nightMode ? 1.1 : 0.25}
-          />
-        </RoundedBox>
-      ))}
-      {/* Two-Layer Alloy Wheels */}
-      {([-0.82, 0.82] as const).map((wx) =>
-        ([-0.68, 0.68] as const).map((wz) => (
-          <group key={`${wx}-${wz}`} position={[wx, 0.24, wz]} rotation={[Math.PI / 2, 0, 0]}>
-            <mesh castShadow>
-              <cylinderGeometry args={[0.24, 0.24, 0.15, 20]} />
-              <meshStandardMaterial color="#18181b" roughness={0.82} />
-            </mesh>
-            <mesh position={[0, wz > 0 ? 0.08 : -0.08, 0]}>
-              <cylinderGeometry args={[0.13, 0.13, 0.02, 16]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.65} roughness={0.25} />
-            </mesh>
-          </group>
-        )),
-      )}
-    </group>
-  );
-}
-
-export function TreeProp({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return (
     <group position={position} scale={scale}>
-      {/* Root Flare & Tapered Trunk */}
       <mesh position={[0, 0.12, 0]} castShadow>
         <cylinderGeometry args={[0.2, 0.3, 0.24, 12]} />
-        <meshStandardMaterial color="#7c4d2b" roughness={0.88} />
+        <meshStandardMaterial
+          map={pbr.treeBark.map}
+          bumpMap={pbr.treeBark.bumpMap}
+          bumpScale={0.03}
+          roughness={0.9}
+        />
       </mesh>
       <mesh position={[0, 0.72, 0]} castShadow>
         <cylinderGeometry args={[0.14, 0.21, 1.15, 12]} />
-        <meshStandardMaterial color="#8b5a2b" roughness={0.86} />
+        <meshStandardMaterial
+          map={pbr.treeBark.map}
+          bumpMap={pbr.treeBark.bumpMap}
+          bumpScale={0.03}
+          roughness={0.88}
+        />
       </mesh>
-      {/* Layered Cozy Canopy */}
       <mesh position={[0, 1.72, 0]} castShadow>
         <dodecahedronGeometry args={[0.88, 2]} />
-        <meshStandardMaterial color="#58a64c" roughness={0.82} />
+        <meshStandardMaterial
+          map={pbr.foliageLeaf.map}
+          bumpMap={pbr.foliageLeaf.bumpMap}
+          bumpScale={0.028}
+          color="#58a64c"
+          roughness={0.84}
+        />
       </mesh>
       <mesh position={[0.46, 1.38, 0.3]} castShadow>
         <dodecahedronGeometry args={[0.56, 2]} />
-        <meshStandardMaterial color="#72c161" roughness={0.82} />
+        <meshStandardMaterial
+          map={pbr.foliageLeaf.map}
+          bumpMap={pbr.foliageLeaf.bumpMap}
+          bumpScale={0.025}
+          color="#72c161"
+          roughness={0.84}
+        />
       </mesh>
       <mesh position={[-0.44, 1.46, -0.24]} castShadow>
         <dodecahedronGeometry args={[0.54, 2]} />
-        <meshStandardMaterial color="#488c3e" roughness={0.82} />
+        <meshStandardMaterial
+          map={pbr.foliageLeaf.map}
+          bumpMap={pbr.foliageLeaf.bumpMap}
+          bumpScale={0.025}
+          color="#488c3e"
+          roughness={0.84}
+        />
       </mesh>
       <mesh position={[0.1, 2.22, -0.1]} castShadow>
         <dodecahedronGeometry args={[0.5, 2]} />
-        <meshStandardMaterial color="#7dd069" roughness={0.82} />
+        <meshStandardMaterial
+          map={pbr.foliageLeaf.map}
+          bumpMap={pbr.foliageLeaf.bumpMap}
+          bumpScale={0.025}
+          color="#7dd069"
+          roughness={0.84}
+        />
       </mesh>
     </group>
   );
@@ -422,23 +473,22 @@ export function TreeProp({ position, scale = 1 }: { position: [number, number, n
 export function StreetLamp({
   position,
   nightMode,
+  pbr,
 }: {
   position: [number, number, number];
   nightMode: boolean;
+  pbr: StudioPbrLibrary;
 }) {
   return (
     <group position={position}>
-      {/* Pedestal Base */}
       <mesh position={[0, 0.18, 0]} castShadow>
         <cylinderGeometry args={[0.11, 0.16, 0.36, 12]} />
-        <meshStandardMaterial color="#334155" roughness={0.55} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.45} roughness={0.48} />
       </mesh>
-      {/* Main Pole */}
       <mesh position={[0, 1.55, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.08, 2.75, 12]} />
-        <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.42} />
       </mesh>
-      {/* Decorative Lantern Collar & Cap */}
       <mesh position={[0, 2.86, 0]}>
         <cylinderGeometry args={[0.18, 0.08, 0.12, 14]} />
         <meshStandardMaterial color="#1e293b" roughness={0.45} />
@@ -451,7 +501,6 @@ export function StreetLamp({
           emissiveIntensity={nightMode ? 1.5 : 0.22}
         />
       </mesh>
-      {/* Lantern Hat */}
       <mesh position={[0, 3.24, 0]} castShadow>
         <coneGeometry args={[0.28, 0.16, 16]} />
         <meshStandardMaterial color="#1e293b" roughness={0.45} />
@@ -461,11 +510,198 @@ export function StreetLamp({
   );
 }
 
-export function EntranceDecor() {
+export function EntranceDecor({ pbr }: { pbr: StudioPbrLibrary }) {
   return (
     <>
-      <PottedPlant position={[-1.95, 0.04, 2.75]} scale={1.08} potColor="#d97757" />
-      <PottedPlant position={[1.95, 0.04, 2.75]} scale={1.08} potColor="#4ECDC4" />
+      <PottedPlant
+        position={[-1.95, 0.04, 2.75]}
+        scale={1.08}
+        potColor="#d97757"
+        clayTex={pbr.terracottaClay}
+        foliageTex={pbr.foliageLeaf}
+      />
+      <PottedPlant
+        position={[1.95, 0.04, 2.75]}
+        scale={1.08}
+        potColor="#4ECDC4"
+        clayTex={pbr.terracottaClay}
+        foliageTex={pbr.foliageLeaf}
+      />
     </>
+  );
+}
+
+/**
+ * Diegetic natural boundary framing: low wooden garden fences, lush manicured hedges,
+ * opposite-sidewalk avenue trees, park benches, and distant cozy neighborhood buildings
+ * so the visitor never perceives an artificial floating ground edge.
+ */
+export function NeighborhoodPerimeter({
+  pbr,
+  nightMode,
+}: {
+  pbr: StudioPbrLibrary;
+  nightMode: boolean;
+}) {
+  const hedgeColor = nightMode ? '#2f6033' : '#539e4b';
+
+  const renderFenceRun = (
+    pos: [number, number, number],
+    rotY: number,
+    length: number,
+  ) => (
+    <group position={pos} rotation={[0, rotY, 0]}>
+      {/* Horizontal Oak Rails */}
+      <RoundedBox args={[length, 0.08, 0.06]} radius={0.015} position={[0, 0.58, 0]} castShadow>
+        <meshStandardMaterial map={pbr.furnitureOak.map} bumpMap={pbr.furnitureOak.bumpMap} roughness={0.72} />
+      </RoundedBox>
+      <RoundedBox args={[length, 0.08, 0.06]} radius={0.015} position={[0, 0.28, 0]} castShadow>
+        <meshStandardMaterial map={pbr.furnitureOak.map} bumpMap={pbr.furnitureOak.bumpMap} roughness={0.72} />
+      </RoundedBox>
+      {/* Fence Posts */}
+      {Array.from({ length: Math.max(2, Math.floor(length / 2.2) + 1) }).map((_, i, arr) => {
+        const x = -length / 2 + (i / (arr.length - 1)) * length;
+        return (
+          <RoundedBox
+            key={i}
+            args={[0.11, 0.78, 0.11]}
+            radius={0.02}
+            position={[x, 0.39, 0]}
+            castShadow
+          >
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.76} />
+          </RoundedBox>
+        );
+      })}
+    </group>
+  );
+
+  const renderHedgeStrip = (
+    pos: [number, number, number],
+    size: [number, number, number],
+  ) => (
+    <RoundedBox args={size} radius={0.28} position={pos} castShadow receiveShadow>
+      <meshStandardMaterial
+        map={pbr.foliageLeaf.map}
+        bumpMap={pbr.foliageLeaf.bumpMap}
+        bumpScale={0.03}
+        color={hedgeColor}
+        roughness={0.86}
+      />
+    </RoundedBox>
+  );
+
+  const neighborBuildings = [
+    { pos: [-22, 0, -14] as [number, number, number], size: [9, 6.2, 7] as [number, number, number], wall: '#f1e4cf', roof: '#c96d53' },
+    { pos: [22, 0, -13] as [number, number, number], size: [8.5, 5.6, 7.5] as [number, number, number], wall: '#e2ecf5', roof: '#5b7fa6' },
+    { pos: [-2, 0, -24] as [number, number, number], size: [12, 7.2, 8] as [number, number, number], wall: '#f6ebd9', roof: '#d97757' },
+    { pos: [16, 0, -25] as [number, number, number], size: [9, 6.4, 7] as [number, number, number], wall: '#e8efe2', roof: '#5c8c61' },
+    { pos: [-20, 0, 20] as [number, number, number], size: [10, 5.8, 7] as [number, number, number], wall: '#f3e5d0', roof: '#8b5a2b' },
+    { pos: [2, 0, 22] as [number, number, number], size: [11, 6.6, 7.5] as [number, number, number], wall: '#e9eef6', roof: '#475569' },
+    { pos: [21, 0, 20] as [number, number, number], size: [9.5, 5.4, 7] as [number, number, number], wall: '#f5e8dc', roof: '#d97706' },
+  ];
+
+  return (
+    <group>
+      {/* Natural Studio Courtyard Perimeter Fences & Manicured Hedges */}
+      {renderFenceRun([-11.6, 0, 0.2], Math.PI / 2, 12.2)}
+      {renderFenceRun([11.6, 0, 0.2], Math.PI / 2, 12.2)}
+      {renderFenceRun([0, 0, -9.8], 0, 23.2)}
+
+      {renderHedgeStrip([-12.4, 0.55, 0.2], [1.1, 1.1, 13.0])}
+      {renderHedgeStrip([12.4, 0.55, 0.2], [1.1, 1.1, 13.0])}
+      {renderHedgeStrip([0, 0.55, -10.5], [24.2, 1.1, 1.1])}
+
+      {/* Opposite Sidewalk Park Strip & Curb (z: 10.6 -> 13.8) */}
+      <mesh position={[0, 0.022, 12.1]} receiveShadow>
+        <boxGeometry args={[180, 0.044, 3.0]} />
+        <meshStandardMaterial
+          map={pbr.paver.map}
+          bumpMap={pbr.paver.bumpMap}
+          bumpScale={0.018}
+          color={nightMode ? '#858078' : '#ffffff'}
+          roughness={0.86}
+        />
+      </mesh>
+      <RoundedBox args={[180, 0.09, 0.2]} radius={0.025} position={[0, 0.045, 10.65]} receiveShadow>
+        <meshStandardMaterial color={nightMode ? '#64748b' : '#cbd5e1'} roughness={0.8} />
+      </RoundedBox>
+
+      {/* Cozy Park Benches across the Street */}
+      {([-8.5, 8.5] as const).map((bx) => (
+        <group key={bx} position={[bx, 0, 12.6]} rotation={[0, Math.PI, 0]}>
+          <RoundedBox args={[1.8, 0.08, 0.48]} radius={0.02} position={[0, 0.44, 0]} castShadow>
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+          </RoundedBox>
+          <RoundedBox args={[1.8, 0.36, 0.07]} radius={0.02} position={[0, 0.68, -0.22]} rotation={[-0.15, 0, 0]} castShadow>
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+          </RoundedBox>
+          {([-0.72, 0.72] as const).map((lx) => (
+            <mesh key={lx} position={[lx, 0.22, 0]} castShadow>
+              <boxGeometry args={[0.08, 0.44, 0.42]} />
+              <meshStandardMaterial color="#334155" roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Extended Surrounding Trees (Across Street & Side Parks) */}
+      {(
+        [
+          [-15.5, 0, 4.8, 1.25],
+          [15.5, 0, 4.5, 1.2],
+          [-14.8, 0, -7.2, 1.3],
+          [15.2, 0, -6.5, 1.22],
+          [-6.5, 0, -13.2, 1.35],
+          [7.2, 0, -13.5, 1.28],
+          [-14.5, 0, 13.8, 1.25],
+          [-3.2, 0, 14.2, 1.15],
+          [4.2, 0, 14.0, 1.22],
+          [14.8, 0, 13.8, 1.3],
+          [-26, 0, 3.5, 1.35],
+          [26, 0, 3.2, 1.35],
+        ] as const
+      ).map(([tx, ty, tz, sc], idx) => (
+        <TreeProp key={idx} position={[tx, ty, tz]} scale={sc} pbr={pbr} />
+      ))}
+
+      {/* Opposite Avenue Street Lamps */}
+      <StreetLamp position={[-11.5, 0, 11.4]} nightMode={nightMode} pbr={pbr} />
+      <StreetLamp position={[11.5, 0, 11.4]} nightMode={nightMode} pbr={pbr} />
+
+      {/* Distant Stylized Cozy Neighborhood Buildings */}
+      {neighborBuildings.map((b, idx) => (
+        <group key={idx} position={b.pos}>
+          <RoundedBox args={b.size} radius={0.18} position={[0, b.size[1] / 2, 0]} receiveShadow>
+            <meshStandardMaterial
+              map={pbr.plaster.map}
+              color={nightMode ? '#475569' : b.wall}
+              roughness={0.9}
+            />
+          </RoundedBox>
+          <RoundedBox args={[b.size[0] + 0.45, 0.42, b.size[2] + 0.45]} radius={0.1} position={[0, b.size[1] + 0.15, 0]}>
+            <meshStandardMaterial color={nightMode ? '#334155' : b.roof} roughness={0.82} />
+          </RoundedBox>
+          {/* Warm Windows Facing Studio */}
+          {([-2.2, 0, 2.2] as const).map((wx) =>
+            ([2.1, 4.1] as const).map((wy) => (
+              <mesh
+                key={`${wx}-${wy}`}
+                position={[wx, wy, b.pos[2] < 0 ? b.size[2] / 2 + 0.03 : -b.size[2] / 2 - 0.03]}
+                rotation={[0, b.pos[2] < 0 ? 0 : Math.PI, 0]}
+              >
+                <planeGeometry args={[1.1, 1.05]} />
+                <meshStandardMaterial
+                  color={nightMode ? '#fde68a' : '#bae6fd'}
+                  emissive={nightMode ? '#f59e0b' : '#000000'}
+                  emissiveIntensity={nightMode ? 0.65 : 0}
+                  roughness={0.2}
+                />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+    </group>
   );
 }

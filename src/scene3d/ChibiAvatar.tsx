@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AvatarAppearance } from './avatarConfig';
+import { useCottonKnitTexture } from './pbrTextures';
 import { NpcSpeechBillboard, RoundedBox } from './StudioPrimitives';
 
 interface ChibiAvatarProps {
@@ -28,6 +29,7 @@ export function ChibiAvatar({
   const leftEye = useRef<THREE.Mesh>(null);
   const rightEye = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
+  const fabric = useCottonKnitTexture();
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -97,7 +99,13 @@ export function ChibiAvatar({
         <group ref={leftLeg} position={[-0.1, 0.25, 0]}>
           <mesh position={[0, -0.09, 0]} castShadow>
             <capsuleGeometry args={[0.068, 0.11, 6, 12]} />
-            <meshStandardMaterial color={appearance.pantsColor} roughness={0.78} />
+            <meshStandardMaterial
+              color={appearance.pantsColor}
+              bumpMap={fabric.bumpMap}
+              bumpScale={0.01}
+              roughnessMap={fabric.roughnessMap}
+              roughness={0.84}
+            />
           </mesh>
           {/* Upper Sneaker */}
           <RoundedBox args={[0.135, 0.075, 0.19]} radius={0.03} position={[0, -0.195, 0.028]} castShadow>
@@ -112,7 +120,13 @@ export function ChibiAvatar({
         <group ref={rightLeg} position={[0.1, 0.25, 0]}>
           <mesh position={[0, -0.09, 0]} castShadow>
             <capsuleGeometry args={[0.068, 0.11, 6, 12]} />
-            <meshStandardMaterial color={appearance.pantsColor} roughness={0.78} />
+            <meshStandardMaterial
+              color={appearance.pantsColor}
+              bumpMap={fabric.bumpMap}
+              bumpScale={0.01}
+              roughnessMap={fabric.roughnessMap}
+              roughness={0.84}
+            />
           </mesh>
           <RoundedBox args={[0.135, 0.075, 0.19]} radius={0.03} position={[0, -0.195, 0.028]} castShadow>
             <meshStandardMaterial color="#27272a" roughness={0.65} />
@@ -126,18 +140,34 @@ export function ChibiAvatar({
         <group position={[0, 0.51, 0]}>
           <mesh castShadow receiveShadow>
             <capsuleGeometry args={[0.21, 0.18, 8, 18]} />
-            <meshStandardMaterial color={appearance.shirtColor} roughness={0.68} />
+            <meshStandardMaterial
+              color={appearance.shirtColor}
+              bumpMap={fabric.bumpMap}
+              bumpScale={0.014}
+              roughnessMap={fabric.roughnessMap}
+              roughness={0.78}
+            />
           </mesh>
 
           {isHoodie ? (
             <>
               {/* Kantong Hoodie Rounded + Tali Drawstring */}
               <RoundedBox args={[0.24, 0.125, 0.075]} radius={0.032} position={[0, -0.08, 0.175]} castShadow>
-                <meshStandardMaterial color={appearance.shirtColor} roughness={0.72} />
+                <meshStandardMaterial
+                  color={appearance.shirtColor}
+                  bumpMap={fabric.bumpMap}
+                  bumpScale={0.012}
+                  roughness={0.8}
+                />
               </RoundedBox>
               <mesh position={[0, 0.175, -0.035]} rotation={[0.25, 0, 0]} castShadow>
                 <torusGeometry args={[0.175, 0.052, 10, 20]} />
-                <meshStandardMaterial color={appearance.shirtColor} roughness={0.72} />
+                <meshStandardMaterial
+                  color={appearance.shirtColor}
+                  bumpMap={fabric.bumpMap}
+                  bumpScale={0.012}
+                  roughness={0.8}
+                />
               </mesh>
               <mesh position={[-0.045, 0.07, 0.205]}>
                 <cylinderGeometry args={[0.008, 0.008, 0.12, 6]} />
@@ -265,21 +295,37 @@ export function ChibiAvatar({
             <group>
               <mesh position={[0, 0.02, -0.02]} castShadow>
                 <sphereGeometry args={[0.338, 26, 26, 0, Math.PI * 2, 0, Math.PI * 0.68]} />
-                <meshStandardMaterial color={appearance.hijabColor} roughness={0.72} />
+                <meshStandardMaterial
+                  color={appearance.hijabColor}
+                  bumpMap={fabric.bumpMap}
+                  bumpScale={0.012}
+                  roughnessMap={fabric.roughnessMap}
+                  roughness={0.8}
+                />
               </mesh>
               <mesh position={[0, -0.02, -0.08]} castShadow>
                 <sphereGeometry args={[0.332, 22, 22]} />
-                <meshStandardMaterial color={appearance.hijabColor} roughness={0.72} />
+                <meshStandardMaterial
+                  color={appearance.hijabColor}
+                  bumpMap={fabric.bumpMap}
+                  bumpScale={0.012}
+                  roughness={0.8}
+                />
               </mesh>
               {/* Inner ciput rim halus di kening */}
               <mesh position={[0, 0.14, 0.16]} rotation={[-0.45, 0, 0]}>
                 <torusGeometry args={[0.24, 0.036, 10, 22, Math.PI]} />
-                <meshStandardMaterial color={appearance.hijabColor} roughness={0.72} />
+                <meshStandardMaterial color={appearance.hijabColor} bumpMap={fabric.bumpMap} roughness={0.8} />
               </mesh>
               {/* Drape kerudung menutup leher/dada atas */}
               <mesh position={[0, -0.32, 0.05]} rotation={[0.15, 0, 0]} castShadow>
                 <coneGeometry args={[0.275, 0.34, 20]} />
-                <meshStandardMaterial color={appearance.hijabColor} roughness={0.72} />
+                <meshStandardMaterial
+                  color={appearance.hijabColor}
+                  bumpMap={fabric.bumpMap}
+                  bumpScale={0.012}
+                  roughness={0.8}
+                />
               </mesh>
             </group>
           ) : (

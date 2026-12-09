@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ChibiAvatar } from './ChibiAvatar';
@@ -11,6 +11,7 @@ import {
 } from './navigation';
 import type { Vec2 } from './navigation';
 import { StudioEnvironment } from './StudioEnvironment';
+import { ProceduralEnvMap, SkyDome } from './StudioPrimitives';
 import type { Lang, ZoneId } from '../data/portfolioData';
 
 export interface FastTravelRequest {
@@ -46,9 +47,12 @@ interface WorldCanvasProps {
 }
 
 const ZONE_IDS = Object.keys(ZONE_WAYPOINTS) as ZoneId[];
-const DEFAULT_AZIMUTH = 0.22;
+const DEFAULT_AZIMUTH = 0.2;
 const DEFAULT_POLAR = 0.94;
-const DEFAULT_DISTANCE = 11.4;
+const DEFAULT_DISTANCE = 11.2;
+const MIN_DISTANCE = 6.2;
+const MAX_DISTANCE = 14.2;
+const DRAG_THRESHOLD_PX = 6;
 
 function isTextInputFocused(): boolean {
   const el = document.activeElement;
@@ -66,7 +70,7 @@ function WalkTargetMarker({ target }: { target: Vec2 }) {
     }
   });
   return (
-    <group position={[target.x, 0.042, target.z]} rotation={[-Math.PI / 2, 0, 0]}>
+    <group position={[target.x, 0.044, target.z]} rotation={[-Math.PI / 2, 0, 0]}>
       <mesh>
         <circleGeometry args={[0.16, 20]} />
         <meshBasicMaterial color="#4ECDC4" transparent opacity={0.45} depthWrite={false} />
@@ -99,22 +103,36 @@ function WorldController({
   const { camera, gl } = useThree();
 
   const playerGroupRef = useRef<THREE.Group>(null);
-  const posRef = useRef<Vec2>({ x: 0.45, z: 5.55 });
+  const posRef = useRef<Vec2>({ x: 0.45, z: 5.35 });
   const yawRef = useRef(Math.PI);
   const pathRef = useRef<Vec2[]>([]);
   const pendingZoneRef = useRef<ZoneId | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
 
   const azimuthRef = useRef(DEFAULT_AZIMUTH);
+  const targetAzimuthRef = useRef(DEFAULT_AZIMUTH);
   const polarRef = useRef(DEFAULT_POLAR);
+  const targetPolarRef = useRef(DEFAULT_POLAR);
   const distanceRef = useRef(DEFAULT_DISTANCE);
   const targetDistanceRef = useRef(DEFAULT_DISTANCE);
-  const currentLookRef = useRef(new THREE.Vector3(0.45, 1.15, 5.2));
-  const dragStateRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+  const currentLookRef = useRef(new THREE.Vector3(0.45, 1.15, 5.0));
+
+  const dragStateRef = useRef<{
+    active: boolean;
+    didDrag: boolean;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+  }>({
     active: false,
+    didDrag: false,
+    startX: 0,
+    startY: 0,
     lastX: 0,
     lastY: 0,
   });
+  const suppressClickUntilRef = useRef(0);
 
   const lastCheckTimeRef = useRef(0);
   const lastNearbyRef = useRef<ZoneId | null>(null);
@@ -130,6 +148,12 @@ function WorldController({
   const [walkTarget, setWalkTarget] = useState<Vec2 | null>(null);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
 
+  const canTriggerClick = useCallback((deltaPx: number) => {
+    if (deltaPx > DRAG_THRESHOLD_PX) return false;
+    if (dragStateRef.current.didDrag) return false;
+    return performance.now() > suppressClickUntilRef.current;
+  }, []);
+
   const setWalkingSafe = (next: boolean) => {
     if (walkingStateRef.current !== next) {
       walkingStateRef.current = next;
@@ -144,7 +168,6 @@ function WorldController({
     }
   };
 
-  // Clear pending walk if user opened a zone directly (e.g. "Buka Langsung" or modal Prev/Next)
   useEffect(() => {
     if (activeZone) {
       pathRef.current = [];
@@ -154,22 +177,28 @@ function WorldController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeZone]);
 
-  // HUD Camera Commands (Reset / Zoom + / Zoom -)
   useEffect(() => {
     if (!cameraCommand) return;
     onFirstInteraction?.();
     if (cameraCommand.type === 'reset') {
-      azimuthRef.current = DEFAULT_AZIMUTH;
-      polarRef.current = DEFAULT_POLAR;
+      targetAzimuthRef.current = DEFAULT_AZIMUTH;
+      targetPolarRef.current = DEFAULT_POLAR;
       targetDistanceRef.current = DEFAULT_DISTANCE;
     } else if (cameraCommand.type === 'zoomIn') {
-      targetDistanceRef.current = THREE.MathUtils.clamp(targetDistanceRef.current - 2.1, 6.2, 18.0);
+      targetDistanceRef.current = THREE.MathUtils.clamp(
+        targetDistanceRef.current - 1.9,
+        MIN_DISTANCE,
+        MAX_DISTANCE,
+      );
     } else if (cameraCommand.type === 'zoomOut') {
-      targetDistanceRef.current = THREE.MathUtils.clamp(targetDistanceRef.current + 2.1, 6.2, 18.0);
+      targetDistanceRef.current = THREE.MathUtils.clamp(
+        targetDistanceRef.current + 1.9,
+        MIN_DISTANCE,
+        MAX_DISTANCE,
+      );
     }
   }, [cameraCommand, onFirstInteraction]);
 
-  // Keyboard navigation + [E] interact
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTextInputFocused()) return;
@@ -214,50 +243,90 @@ function WorldController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onOpenZone, onFirstInteraction]);
 
-  // Smooth camera drag orbit + wheel zoom on canvas
+  // Smooth camera drag orbit (left or right click) with strict drag-vs-click guard
   useEffect(() => {
     const dom = gl.domElement;
-    const onPointerDown = (e: PointerEvent) => {
-      dragStateRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+    dom.style.cursor = 'grab';
+
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
     };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 && e.button !== 2) return;
+      dragStateRef.current = {
+        active: true,
+        didDrag: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+      };
+    };
+
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragStateRef.current.active) return;
-      const dx = e.clientX - dragStateRef.current.lastX;
-      const dy = e.clientY - dragStateRef.current.lastY;
-      dragStateRef.current.lastX = e.clientX;
-      dragStateRef.current.lastY = e.clientY;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+      const ds = dragStateRef.current;
+      if (!ds.active) return;
+
+      const totalMoved = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY);
+      const dx = e.clientX - ds.lastX;
+      const dy = e.clientY - ds.lastY;
+      ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
+
+      if (!ds.didDrag && totalMoved > DRAG_THRESHOLD_PX) {
+        ds.didDrag = true;
+        dom.style.cursor = 'grabbing';
         onFirstInteraction?.();
       }
-      azimuthRef.current -= dx * 0.0055;
-      polarRef.current = THREE.MathUtils.clamp(polarRef.current - dy * 0.004, 0.52, 1.18);
+
+      if (ds.didDrag) {
+        targetAzimuthRef.current -= dx * 0.0058;
+        targetPolarRef.current = THREE.MathUtils.clamp(
+          targetPolarRef.current - dy * 0.0042,
+          0.56,
+          1.12,
+        );
+      }
     };
+
     const onPointerUp = () => {
-      dragStateRef.current.active = false;
+      const ds = dragStateRef.current;
+      if (ds.didDrag) {
+        suppressClickUntilRef.current = performance.now() + 220;
+      }
+      ds.active = false;
+      ds.didDrag = false;
+      dom.style.cursor = 'grab';
     };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       onFirstInteraction?.();
       targetDistanceRef.current = THREE.MathUtils.clamp(
-        targetDistanceRef.current + e.deltaY * 0.008,
-        6.2,
-        18.0,
+        targetDistanceRef.current + e.deltaY * 0.007,
+        MIN_DISTANCE,
+        MAX_DISTANCE,
       );
     };
 
+    dom.addEventListener('contextmenu', onContextMenu);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     dom.addEventListener('wheel', onWheel, { passive: false });
     return () => {
+      dom.removeEventListener('contextmenu', onContextMenu);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
+      dom.style.cursor = 'auto';
     };
   }, [gl, onFirstInteraction]);
 
-  // Handle Fast-Travel Bar trigger
   useEffect(() => {
     if (!fastTravelRequest) return;
     onFirstInteraction?.();
@@ -278,8 +347,9 @@ function WorldController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fastTravelRequest, onOpenZone]);
 
-  const handleGroundClick = (target: Vec2) => {
+  const handleGroundClick = (target: Vec2, deltaPx: number) => {
     if (activeZoneRef.current) return;
+    if (!canTriggerClick(deltaPx)) return;
     onFirstInteraction?.();
     const clamped = clampAvatarPosition(target.x, target.z, posRef.current.x, posRef.current.z);
     pathRef.current = computeWalkPath(posRef.current, clamped);
@@ -338,7 +408,10 @@ function WorldController({
         posRef.current = next;
 
         const targetYaw = Math.atan2(worldDx, worldDz);
-        const diff = Math.atan2(Math.sin(targetYaw - yawRef.current), Math.cos(targetYaw - yawRef.current));
+        const diff = Math.atan2(
+          Math.sin(targetYaw - yawRef.current),
+          Math.cos(targetYaw - yawRef.current),
+        );
         yawRef.current += diff * Math.min(1, dt * 12);
         moved = stepDist > 0.002;
       } else if (pathRef.current.length > 0) {
@@ -388,10 +461,20 @@ function WorldController({
       playerGroupRef.current.rotation.y = yawRef.current;
     }
 
-    // Contextual Modal Camera Framing vs Follow Avatar
+    // Smooth camera inertia damping & framing
+    azimuthRef.current = THREE.MathUtils.lerp(
+      azimuthRef.current,
+      targetAzimuthRef.current,
+      Math.min(1, dt * 9),
+    );
+    polarRef.current = THREE.MathUtils.lerp(
+      polarRef.current,
+      targetPolarRef.current,
+      Math.min(1, dt * 9),
+    );
     distanceRef.current = THREE.MathUtils.lerp(
       distanceRef.current,
-      activeZoneRef.current ? 9.4 : targetDistanceRef.current,
+      activeZoneRef.current ? 9.2 : targetDistanceRef.current,
       Math.min(1, dt * 6),
     );
 
@@ -409,17 +492,16 @@ function WorldController({
       currentLookRef.current.x +
       Math.sin(azimuthRef.current) * Math.sin(polarRef.current) * distanceRef.current;
     const camY = Math.max(
-      2.4,
+      2.6,
       currentLookRef.current.y + Math.cos(polarRef.current) * distanceRef.current,
     );
     const camZ =
       currentLookRef.current.z +
       Math.cos(azimuthRef.current) * Math.sin(polarRef.current) * distanceRef.current;
 
-    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 6));
+    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 7));
     camera.lookAt(currentLookRef.current);
 
-    // Periodic check for nearest zone & HUD location breadcrumb
     const now = state.clock.getElapsedTime();
     if (now - lastCheckTimeRef.current > 0.14) {
       lastCheckTimeRef.current = now;
@@ -454,6 +536,8 @@ function WorldController({
         nightMode={nightMode}
         activeZone={activeZone}
         nearbyZone={nearbyZone}
+        playerPosRef={posRef}
+        canTriggerClick={canTriggerClick}
         onSelectZone={handleStationSelect}
         onHoverZone={onHoverZoneChange}
         onGroundClick={handleGroundClick}
@@ -484,38 +568,41 @@ export function WorldCanvas({
   onFirstInteraction,
   onSceneReady,
 }: WorldCanvasProps) {
-  const skyColor = nightMode ? '#141829' : '#9ed4ef';
+  const fogColor = nightMode ? '#1c2442' : '#d3ebf7';
 
   return (
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      camera={{ fov: 42, position: [2.6, 8.2, 13.8], near: 0.1, far: 120 }}
+      camera={{ fov: 42, position: [2.4, 8.0, 13.6], near: 0.1, far: 160 }}
       onCreated={() => {
         if (onSceneReady) onSceneReady();
       }}
       className="w-full h-full touch-none select-none"
     >
-      <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 24, 52]} />
+      <color attach="background" args={[fogColor]} />
+      <fog attach="fog" args={[fogColor, 28, 76]} />
+
+      <ProceduralEnvMap nightMode={nightMode} />
+      <SkyDome nightMode={nightMode} />
 
       <hemisphereLight
-        args={[nightMode ? '#64748b' : '#e0f2fe', nightMode ? '#334155' : '#86c96c', nightMode ? 0.85 : 1.0]}
+        args={[nightMode ? '#64748b' : '#e0f2fe', nightMode ? '#334155' : '#86c96c', nightMode ? 0.85 : 0.96]}
       />
       <directionalLight
-        position={[12, 18, 12]}
-        intensity={nightMode ? 0.85 : 1.6}
+        position={[14, 20, 13]}
+        intensity={nightMode ? 0.8 : 1.52}
         color={nightMode ? '#bae6fd' : '#fffbeb'}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0004}
         shadow-camera-near={1}
-        shadow-camera-far={50}
-        shadow-camera-left={-15}
-        shadow-camera-right={15}
-        shadow-camera-top={15}
-        shadow-camera-bottom={-15}
+        shadow-camera-far={56}
+        shadow-camera-left={-17}
+        shadow-camera-right={17}
+        shadow-camera-top={17}
+        shadow-camera-bottom={-17}
       />
 
       <WorldController

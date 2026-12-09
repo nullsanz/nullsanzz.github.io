@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Lang } from '../../data/portfolioData';
-import type { PbrTextureSet } from '../pbrTextures';
+import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
 import { PottedPlant, RoundedBox, SteamWisps } from '../StudioPrimitives';
 
@@ -10,21 +10,27 @@ function ErgonomicChair({
   position,
   rotationY = 0,
   seatColor = '#334155',
+  pbr,
 }: {
   position: [number, number, number];
   rotationY?: number;
   seatColor?: string;
+  pbr: StudioPbrLibrary;
 }) {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* 5-star caster wheel legs */}
       {([0, 1, 2, 3, 4] as const).map((idx) => {
         const ang = (idx * Math.PI * 2) / 5;
         return (
           <group key={idx} rotation={[0, ang, 0]}>
             <mesh position={[0.14, 0.06, 0]} rotation={[0, 0, -0.1]}>
               <boxGeometry args={[0.26, 0.035, 0.04]} />
-              <meshStandardMaterial color="#475569" metalness={0.45} roughness={0.4} />
+              <meshStandardMaterial
+                map={pbr.brushedMetal.map}
+                color="#64748b"
+                metalness={0.55}
+                roughness={0.35}
+              />
             </mesh>
             <mesh position={[0.25, 0.03, 0]}>
               <sphereGeometry args={[0.03, 8, 8]} />
@@ -33,23 +39,38 @@ function ErgonomicChair({
           </group>
         );
       })}
-      {/* Pneumatic Cylinder */}
       <mesh position={[0, 0.24, 0]}>
         <cylinderGeometry args={[0.035, 0.042, 0.36, 10]} />
-        <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.35} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#94a3b8" metalness={0.65} roughness={0.28} />
       </mesh>
-      {/* Rounded Seat Cushion */}
       <RoundedBox args={[0.52, 0.09, 0.5]} radius={0.035} position={[0, 0.43, 0]} castShadow>
-        <meshStandardMaterial color={seatColor} roughness={0.75} />
+        <meshStandardMaterial
+          color={seatColor}
+          map={pbr.leatherMatte.map}
+          bumpMap={pbr.leatherMatte.bumpMap}
+          bumpScale={0.01}
+          roughnessMap={pbr.leatherMatte.roughnessMap}
+          roughness={0.72}
+        />
       </RoundedBox>
-      {/* Curved Backrest + Headrest */}
       <RoundedBox args={[0.48, 0.48, 0.08]} radius={0.035} position={[0, 0.72, 0.22]} rotation={[-0.08, 0, 0]} castShadow>
-        <meshStandardMaterial color={seatColor} roughness={0.75} />
+        <meshStandardMaterial
+          color={seatColor}
+          map={pbr.leatherMatte.map}
+          bumpMap={pbr.leatherMatte.bumpMap}
+          bumpScale={0.01}
+          roughnessMap={pbr.leatherMatte.roughnessMap}
+          roughness={0.72}
+        />
       </RoundedBox>
       <RoundedBox args={[0.28, 0.14, 0.07]} radius={0.035} position={[0, 1.03, 0.25]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.65} />
+        <meshStandardMaterial
+          color="#1e293b"
+          bumpMap={pbr.leatherMatte.bumpMap}
+          bumpScale={0.01}
+          roughness={0.65}
+        />
       </RoundedBox>
-      {/* Armrests */}
       {([-0.26, 0.26] as const).map((ax) => (
         <group key={ax} position={[ax, 0.56, 0.02]}>
           <RoundedBox args={[0.06, 0.04, 0.32]} radius={0.015} castShadow>
@@ -57,7 +78,7 @@ function ErgonomicChair({
           </RoundedBox>
           <mesh position={[0, -0.07, 0]}>
             <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
-            <meshStandardMaterial color="#475569" />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.5} />
           </mesh>
         </group>
       ))}
@@ -65,13 +86,20 @@ function ErgonomicChair({
   );
 }
 
-export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMode: boolean }) {
+export function DeveloperDeskCluster({
+  lang,
+  nightMode,
+  pbr,
+}: {
+  lang: Lang;
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+}) {
   const fanRef = useRef<THREE.Mesh>(null);
   const screenTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, w, h);
-      // Top IDE title bar
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(0, 0, w, 58);
       ['#FF6B6B', '#FFE66D', '#4ECDC4'].forEach((col, i) => {
@@ -84,7 +112,6 @@ export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMod
       ctx.font = '700 24px JetBrains Mono, monospace';
       ctx.fillText('nullsanz-workspace — 8 Flagship Systems', 148, 37);
 
-      // Left sidebar
       ctx.fillStyle = '#141d31';
       ctx.fillRect(0, 58, 220, h - 58);
       ctx.fillStyle = '#4ECDC4';
@@ -96,7 +123,6 @@ export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMod
         ctx.fillText(item, 22, 152 + idx * 46);
       });
 
-      // Main code card
       ctx.fillStyle = '#FFE66D';
       ctx.fillRect(250, 86, w - 285, 64);
       ctx.fillStyle = '#0f172a';
@@ -126,17 +152,15 @@ export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMod
 
   const renderMonitorSetup = (x: number, z: number, rotY: number) => (
     <group key={`${x}-${z}`} position={[x, 0.85, z]} rotation={[0, rotY, 0]}>
-      {/* Articulated Monitor Stand */}
       <RoundedBox args={[0.24, 0.025, 0.18]} radius={0.01} position={[0, 0.012, -0.02]} castShadow>
-        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.6} roughness={0.35} />
       </RoundedBox>
       <mesh position={[0, 0.17, -0.04]} castShadow>
         <cylinderGeometry args={[0.025, 0.03, 0.3, 10]} />
-        <meshStandardMaterial color="#475569" metalness={0.5} roughness={0.35} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#64748b" metalness={0.65} roughness={0.3} />
       </mesh>
-      {/* Slim Rounded Ultrawide Bezel */}
       <RoundedBox args={[0.96, 0.52, 0.045]} radius={0.02} position={[0, 0.37, 0]} castShadow>
-        <meshStandardMaterial color="#18181b" roughness={0.4} />
+        <meshStandardMaterial color="#18181b" roughness={0.38} metalness={0.25} />
       </RoundedBox>
       <mesh position={[0, 0.37, 0.026]}>
         <planeGeometry args={[0.9, 0.45]} />
@@ -146,54 +170,81 @@ export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMod
           emissiveIntensity={nightMode ? 0.48 : 0.18}
         />
       </mesh>
-      {/* Deskmat + Mechanical Keyboard + Wireless Mouse */}
       <RoundedBox args={[0.76, 0.01, 0.34]} radius={0.004} position={[0, 0.005, 0.32]}>
-        <meshStandardMaterial color="#334155" roughness={0.85} />
+        <meshStandardMaterial color="#2c3647" bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.008} roughness={0.86} />
       </RoundedBox>
       <RoundedBox args={[0.42, 0.026, 0.14]} radius={0.008} position={[-0.08, 0.018, 0.31]} castShadow>
-        <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.48} />
       </RoundedBox>
       <RoundedBox args={[0.07, 0.026, 0.11]} radius={0.012} position={[0.24, 0.018, 0.31]} castShadow>
-        <meshStandardMaterial color="#f8fafc" roughness={0.45} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.42} />
       </RoundedBox>
     </group>
   );
 
   return (
     <group position={[0, 0, -3.8]}>
-      {/* Warm Rounded Oak Island Tabletop */}
+      {/* Soft Contact Shadow under Desk Island */}
+      <mesh position={[0, 0.056, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[4.8, 2.2]} />
+        <meshBasicMaterial color="#1c1917" transparent opacity={0.14} depthWrite={false} />
+      </mesh>
+
+      {/* PBR Oak Island Tabletop */}
       <RoundedBox args={[4.55, 0.11, 1.9]} radius={0.045} position={[0, 0.8, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#e3c69f" roughness={0.52} />
+        <meshStandardMaterial
+          map={pbr.furnitureOak.map}
+          bumpMap={pbr.furnitureOak.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.furnitureOak.roughnessMap}
+          roughness={0.5}
+        />
       </RoundedBox>
-      {/* Powder-coated Steel Trestle Legs */}
+
+      {/* Brushed Steel Trestle Legs */}
       {([-2.05, 2.05] as const).map((lx) =>
         ([-0.76, 0.76] as const).map((lz) => (
           <mesh key={`${lx}-${lz}`} position={[lx, 0.38, lz]} castShadow>
             <cylinderGeometry args={[0.042, 0.046, 0.76, 12]} />
-            <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.45} />
+            <meshStandardMaterial
+              map={pbr.brushedMetal.map}
+              color="#475569"
+              metalness={0.58}
+              roughness={0.36}
+            />
           </mesh>
         )),
       )}
-      {/* Acoustic Teal Center Partition */}
+
+      {/* Woven Acoustic Teal Divider */}
       <RoundedBox args={[4.28, 0.36, 0.065]} radius={0.025} position={[0, 1.03, 0]} castShadow>
-        <meshStandardMaterial color="#4ECDC4" roughness={0.82} />
+        <meshStandardMaterial
+          color="#4ECDC4"
+          bumpMap={pbr.cottonKnit.bumpMap}
+          bumpScale={0.014}
+          roughness={0.85}
+        />
       </RoundedBox>
 
-      {/* 5 Complete Monitor Setups (3 Front + 2 Back) */}
       {renderMonitorSetup(-1.3, 0.25, 0)}
       {renderMonitorSetup(0, 0.25, 0)}
       {renderMonitorSetup(1.3, 0.25, 0)}
       {renderMonitorSetup(-1.2, -0.25, Math.PI)}
       {renderMonitorSetup(1.2, -0.25, Math.PI)}
 
-      {/* Desktop PC Tower with Glass Side Panel & Spinning Fan */}
+      {/* Tempered-Glass PC Tower */}
       <group position={[2.0, 0.85, 0.2]}>
         <RoundedBox args={[0.26, 0.48, 0.46]} radius={0.025} position={[0, 0.24, 0]} castShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.42} metalness={0.35} />
+          <meshStandardMaterial
+            map={pbr.brushedMetal.map}
+            color="#1e293b"
+            roughness={0.38}
+            metalness={0.48}
+          />
         </RoundedBox>
         <mesh position={[-0.132, 0.24, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <planeGeometry args={[0.38, 0.38]} />
-          <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.12} />
+          <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.08} clearcoat={0.9} />
         </mesh>
         <mesh ref={fanRef} position={[0, 0.24, 0.232]}>
           <torusGeometry args={[0.08, 0.015, 8, 16]} />
@@ -201,26 +252,25 @@ export function DeveloperDeskCluster({ lang, nightMode }: { lang: Lang; nightMod
         </mesh>
       </group>
 
-      {/* Warm Desk Coffee Cup */}
+      {/* Ceramic Desk Coffee Cup */}
       <group position={[-1.92, 0.92, 0.56]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.048, 0.04, 0.11, 12]} />
-          <meshStandardMaterial color="#FFE66D" roughness={0.4} />
+          <meshStandardMaterial map={pbr.terracottaClay.map} color="#FFE66D" roughness={0.35} />
         </mesh>
         <SteamWisps position={[0, 0.08, 0]} />
       </group>
 
-      {/* 3 Articulated Ergonomic Chairs */}
-      <ErgonomicChair position={[-1.3, 0, 1.18]} />
-      <ErgonomicChair position={[0, 0, 1.18]} seatColor="#1e293b" />
-      <ErgonomicChair position={[1.3, 0, 1.18]} />
+      <ErgonomicChair position={[-1.3, 0, 1.18]} pbr={pbr} />
+      <ErgonomicChair position={[0, 0, 1.18]} seatColor="#1e293b" pbr={pbr} />
+      <ErgonomicChair position={[1.3, 0, 1.18]} pbr={pbr} />
 
       {nightMode && <pointLight position={[0, 2.2, 0.3]} color="#bae6fd" intensity={2.4} distance={7.5} />}
     </group>
   );
 }
 
-export function MeetingStation({ lang }: { lang: Lang }) {
+export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrary }) {
   const boardTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#FFFDF7';
@@ -258,17 +308,22 @@ export function MeetingStation({ lang }: { lang: Lang }) {
 
   return (
     <group position={[-7.1, 0, -4.0]}>
-      {/* Round Oak Table with Smooth Pedestal */}
+      {/* Round PBR Oak Table */}
       <mesh position={[0.4, 0.76, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.08, 1.06, 0.085, 32]} />
-        <meshStandardMaterial color="#eedbc0" roughness={0.55} />
+        <meshStandardMaterial
+          map={pbr.furnitureOak.map}
+          bumpMap={pbr.furnitureOak.bumpMap}
+          bumpScale={0.015}
+          roughnessMap={pbr.furnitureOak.roughnessMap}
+          roughness={0.5}
+        />
       </mesh>
       <mesh position={[0.4, 0.38, 0]} castShadow>
         <cylinderGeometry args={[0.12, 0.38, 0.74, 20]} />
-        <meshStandardMaterial color="#334155" metalness={0.35} roughness={0.45} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.52} roughness={0.38} />
       </mesh>
 
-      {/* Tabletop Sketch Tablet & Project Binder */}
       <RoundedBox args={[0.36, 0.025, 0.26]} radius={0.008} position={[0.15, 0.815, 0.12]} rotation={[0, 0.28, 0]} castShadow>
         <meshStandardMaterial color="#1e293b" roughness={0.4} />
       </RoundedBox>
@@ -280,7 +335,7 @@ export function MeetingStation({ lang }: { lang: Lang }) {
         <meshStandardMaterial color="#FFE66D" roughness={0.6} />
       </RoundedBox>
 
-      {/* 3 Plush Rounded Meeting Stools */}
+      {/* Fabric-Textured Meeting Stools */}
       {(
         [
           [1.62, 0.25, '#4ECDC4'],
@@ -291,22 +346,27 @@ export function MeetingStation({ lang }: { lang: Lang }) {
         <group key={i} position={[sx, 0, sz]}>
           <mesh position={[0, 0.24, 0]} castShadow>
             <cylinderGeometry args={[0.05, 0.18, 0.48, 12]} />
-            <meshStandardMaterial color="#475569" roughness={0.5} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.45} roughness={0.42} />
           </mesh>
           <mesh position={[0, 0.5, 0]} castShadow>
             <cylinderGeometry args={[0.25, 0.24, 0.1, 20]} />
-            <meshStandardMaterial color={col} roughness={0.78} />
+            <meshStandardMaterial
+              color={col}
+              bumpMap={pbr.cottonKnit.bumpMap}
+              bumpScale={0.014}
+              roughness={0.82}
+            />
           </mesh>
         </group>
       ))}
 
-      {/* Standing Architectural Whiteboard with Marker Tray */}
+      {/* Standing Whiteboard */}
       <group position={[-1.45, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
         {([-0.94, 0.94] as const).map((lx) => (
           <group key={lx} position={[lx, 0, 0]}>
             <mesh position={[0, 1.05, 0]} castShadow>
               <cylinderGeometry args={[0.036, 0.036, 2.1, 10]} />
-              <meshStandardMaterial color="#334155" metalness={0.35} roughness={0.45} />
+              <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.5} roughness={0.38} />
             </mesh>
             <RoundedBox args={[0.09, 0.06, 0.42]} radius={0.02} position={[0, 0.03, 0]} castShadow>
               <meshStandardMaterial color="#1e293b" roughness={0.5} />
@@ -314,15 +374,14 @@ export function MeetingStation({ lang }: { lang: Lang }) {
           </group>
         ))}
         <RoundedBox args={[2.06, 1.12, 0.08]} radius={0.03} position={[0, 1.56, 0]} castShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.48} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" roughness={0.42} metalness={0.4} />
         </RoundedBox>
         <mesh position={[0, 1.56, 0.044]}>
           <planeGeometry args={[1.92, 0.98]} />
           <meshBasicMaterial map={boardTex} />
         </mesh>
-        {/* Marker Tray + Markers */}
         <RoundedBox args={[1.5, 0.04, 0.11]} radius={0.01} position={[0, 0.99, 0.07]} castShadow>
-          <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.35} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} metalness={0.62} roughness={0.3} />
         </RoundedBox>
         <mesh position={[-0.3, 1.02, 0.08]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.015, 0.015, 0.16, 8]} />
@@ -337,7 +396,13 @@ export function MeetingStation({ lang }: { lang: Lang }) {
   );
 }
 
-export function ServerSkillsCorner({ nightMode }: { nightMode: boolean }) {
+export function ServerSkillsCorner({
+  nightMode,
+  pbr,
+}: {
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+}) {
   const ledRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
 
   useFrame(({ clock }) => {
@@ -351,16 +416,28 @@ export function ServerSkillsCorner({ nightMode }: { nightMode: boolean }) {
 
   return (
     <group position={[-8.3, 0, -0.4]}>
-      {/* Detailed Matte Server Rack Cabinet */}
+      {/* Perforated-Mesh Server Rack Cabinet */}
       <group position={[0, 0, -0.58]}>
         <RoundedBox args={[1.05, 2.12, 0.88]} radius={0.04} position={[0, 1.06, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.32} />
+          <meshStandardMaterial
+            map={pbr.serverGrille.map}
+            bumpMap={pbr.serverGrille.bumpMap}
+            bumpScale={0.025}
+            roughnessMap={pbr.serverGrille.roughnessMap}
+            metalness={0.48}
+            roughness={0.44}
+          />
         </RoundedBox>
-        {/* 6 Server Blades + Animated Status LEDs */}
         {([0.38, 0.66, 0.94, 1.22, 1.5, 1.78] as const).map((ly, idx) => (
           <group key={ly} position={[0.53, ly, 0]}>
             <RoundedBox args={[0.03, 0.2, 0.74]} radius={0.008}>
-              <meshStandardMaterial color="#0f172a" roughness={0.5} metalness={0.4} />
+              <meshStandardMaterial
+                map={pbr.serverGrille.map}
+                bumpMap={pbr.serverGrille.bumpMap}
+                color="#0f172a"
+                roughness={0.48}
+                metalness={0.5}
+              />
             </RoundedBox>
             <mesh position={[0.02, 0, -0.24]}>
               <boxGeometry args={[0.015, 0.045, 0.14]} />
@@ -377,19 +454,23 @@ export function ServerSkillsCorner({ nightMode }: { nightMode: boolean }) {
         ))}
       </group>
 
-      {/* Cozy 3-Tier Wooden Bookshelf with Varied Books & Top Plant */}
+      {/* PBR Walnut 3-Tier Bookshelf */}
       <group position={[0, 0, 0.66]}>
         <RoundedBox args={[0.88, 1.88, 1.12]} radius={0.035} position={[0, 0.94, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#8b5a2b" roughness={0.72} />
+          <meshStandardMaterial
+            map={pbr.furnitureWalnut.map}
+            bumpMap={pbr.furnitureWalnut.bumpMap}
+            bumpScale={0.016}
+            roughnessMap={pbr.furnitureWalnut.roughnessMap}
+            roughness={0.68}
+          />
         </RoundedBox>
-        {/* Shelf Cubbies */}
         {([0.4, 0.92, 1.44] as const).map((sy, rowIdx) => (
           <group key={sy} position={[0.14, sy, 0]}>
             <mesh position={[0.08, 0, 0]}>
               <boxGeometry args={[0.58, 0.38, 0.96]} />
-              <meshStandardMaterial color="#5c3a21" roughness={0.85} />
+              <meshStandardMaterial map={pbr.furnitureWalnut.map} color="#7c563b" roughness={0.82} />
             </mesh>
-            {/* Colorful Varied-Height Books */}
             {([-0.36, -0.24, -0.12, 0.02, 0.14, 0.28] as const).map((bz, bi) => {
               const palette = ['#FFE66D', '#4ECDC4', '#FF6B6B', '#C4B5FD', '#60a5fa', '#f97316'];
               const bh = 0.24 + ((rowIdx + bi) % 3) * 0.04;
@@ -401,13 +482,24 @@ export function ServerSkillsCorner({ nightMode }: { nightMode: boolean }) {
                   position={[0.22, -0.18 + bh / 2, bz]}
                   castShadow
                 >
-                  <meshStandardMaterial color={palette[(rowIdx * 2 + bi) % palette.length]} roughness={0.62} />
+                  <meshStandardMaterial
+                    color={palette[(rowIdx * 2 + bi) % palette.length]}
+                    bumpMap={pbr.cottonKnit.bumpMap}
+                    bumpScale={0.008}
+                    roughness={0.62}
+                  />
                 </RoundedBox>
               );
             })}
           </group>
         ))}
-        <PottedPlant position={[0, 1.88, 0]} scale={0.72} potColor="#FFE66D" />
+        <PottedPlant
+          position={[0, 1.88, 0]}
+          scale={0.72}
+          potColor="#FFE66D"
+          clayTex={pbr.terracottaClay}
+          foliageTex={pbr.foliageLeaf}
+        />
       </group>
     </group>
   );
@@ -416,13 +508,11 @@ export function ServerSkillsCorner({ nightMode }: { nightMode: boolean }) {
 export function MediaLounge({
   lang,
   nightMode,
-  rugTextures,
-  sofaTextures,
+  pbr,
 }: {
   lang: Lang;
   nightMode: boolean;
-  rugTextures: PbrTextureSet;
-  sofaTextures: PbrTextureSet;
+  pbr: StudioPbrLibrary;
 }) {
   const tvTex = useProceduralTexture(
     (ctx, w, h) => {
@@ -457,7 +547,6 @@ export function MediaLounge({
     (ctx, w, h) => {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, w, h);
-      // Retro pixel invaders / grid
       ctx.fillStyle = '#4ECDC4';
       for (let i = 0; i < 6; i++) {
         ctx.fillRect(28 + i * 34, 48, 22, 22);
@@ -498,98 +587,107 @@ export function MediaLounge({
 
   return (
     <group position={[7.4, 0, -0.8]}>
-      {/* Textured Woven Rug */}
+      {/* Woven Floor Rug */}
       <RoundedBox args={[3.5, 0.04, 3.1]} radius={0.015} position={[-0.35, 0.025, 0]} receiveShadow>
         <meshStandardMaterial
-          map={rugTextures.map}
-          bumpMap={rugTextures.bumpMap}
-          bumpScale={0.015}
-          roughnessMap={rugTextures.roughnessMap}
+          map={pbr.rug.map}
+          bumpMap={pbr.rug.bumpMap}
+          bumpScale={0.018}
+          roughnessMap={pbr.rug.roughnessMap}
           roughness={0.92}
         />
       </RoundedBox>
 
-      {/* Plush Rounded Sofa with Throw Pillows */}
+      {/* Woven Fabric Sofa + Throw Pillows */}
       <group position={[-1.45, 0, 0.15]}>
-        {/* Sofa Base */}
         <RoundedBox args={[0.96, 0.34, 2.26]} radius={0.08} position={[0, 0.24, 0]} castShadow receiveShadow>
           <meshStandardMaterial
-            map={sofaTextures.map}
-            bumpMap={sofaTextures.bumpMap}
-            bumpScale={0.012}
-            roughness={0.85}
+            map={pbr.sofa.map}
+            bumpMap={pbr.sofa.bumpMap}
+            bumpScale={0.015}
+            roughnessMap={pbr.sofa.roughnessMap}
+            roughness={0.86}
           />
         </RoundedBox>
-        {/* Two Individual Contoured Seat Cushions */}
         {([-0.5, 0.5] as const).map((cz) => (
           <RoundedBox key={cz} args={[0.74, 0.16, 0.94]} radius={0.06} position={[0.08, 0.44, cz]} castShadow>
             <meshStandardMaterial
-              map={sofaTextures.map}
-              bumpMap={sofaTextures.bumpMap}
-              bumpScale={0.01}
-              roughness={0.82}
+              map={pbr.sofa.map}
+              bumpMap={pbr.sofa.bumpMap}
+              bumpScale={0.015}
+              roughness={0.84}
             />
           </RoundedBox>
         ))}
-        {/* Backrest + Rolled Armrests */}
         <RoundedBox args={[0.26, 0.58, 2.24]} radius={0.08} position={[-0.36, 0.68, 0]} castShadow>
-          <meshStandardMaterial color="#d86477" roughness={0.84} />
+          <meshStandardMaterial
+            color="#d86477"
+            bumpMap={pbr.sofa.bumpMap}
+            bumpScale={0.014}
+            roughness={0.86}
+          />
         </RoundedBox>
         <RoundedBox args={[0.96, 0.44, 0.22]} radius={0.07} position={[0, 0.52, -1.04]} castShadow>
-          <meshStandardMaterial color="#d86477" roughness={0.84} />
+          <meshStandardMaterial color="#d86477" bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
         </RoundedBox>
         <RoundedBox args={[0.96, 0.44, 0.22]} radius={0.07} position={[0, 0.52, 1.04]} castShadow>
-          <meshStandardMaterial color="#d86477" roughness={0.84} />
+          <meshStandardMaterial color="#d86477" bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
         </RoundedBox>
-        {/* Two Pastel Throw Pillows */}
         <RoundedBox args={[0.16, 0.28, 0.3]} radius={0.06} position={[-0.12, 0.64, -0.74]} rotation={[0.15, 0.3, -0.18]} castShadow>
-          <meshStandardMaterial color="#FFE66D" roughness={0.8} />
+          <meshStandardMaterial color="#FFE66D" bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.014} roughness={0.82} />
         </RoundedBox>
         <RoundedBox args={[0.16, 0.28, 0.3]} radius={0.06} position={[-0.12, 0.64, 0.74]} rotation={[-0.15, -0.25, -0.18]} castShadow>
-          <meshStandardMaterial color="#4ECDC4" roughness={0.8} />
+          <meshStandardMaterial color="#4ECDC4" bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.014} roughness={0.82} />
         </RoundedBox>
       </group>
 
-      {/* Low Oak Coffee Table + Mini DSLR Camera Prop */}
+      {/* PBR Oak Coffee Table + Mini DSLR Camera */}
       <group position={[-0.18, 0, 0.15]}>
         <RoundedBox args={[0.68, 0.06, 1.15]} radius={0.025} position={[0, 0.36, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#d9b48a" roughness={0.55} />
+          <meshStandardMaterial
+            map={pbr.furnitureOak.map}
+            bumpMap={pbr.furnitureOak.bumpMap}
+            bumpScale={0.014}
+            roughnessMap={pbr.furnitureOak.roughnessMap}
+            roughness={0.5}
+          />
         </RoundedBox>
         {([-0.26, 0.26] as const).map((lx) =>
           ([-0.46, 0.46] as const).map((lz) => (
             <mesh key={`${lx}-${lz}`} position={[lx, 0.18, lz]} castShadow>
               <cylinderGeometry args={[0.026, 0.02, 0.34, 8]} />
-              <meshStandardMaterial color="#5c3a21" roughness={0.65} />
+              <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.62} />
             </mesh>
           )),
         )}
-        {/* Mini 3D DSLR Camera */}
         <group position={[0, 0.45, 0.15]} rotation={[0, 0.55, 0]}>
           <RoundedBox args={[0.2, 0.13, 0.11]} radius={0.02} castShadow>
-            <meshStandardMaterial color="#18181b" roughness={0.45} />
+            <meshStandardMaterial color="#18181b" bumpMap={pbr.leatherMatte.bumpMap} roughness={0.48} />
           </RoundedBox>
           <mesh position={[0, 0, 0.085]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.048, 0.052, 0.09, 14]} />
-            <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.3} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.6} roughness={0.28} />
           </mesh>
         </group>
       </group>
 
-      {/* Media Console + Slim Large Studio TV */}
+      {/* Media Console + Studio OLED TV */}
       <group position={[1.22, 0, 0.12]}>
         <RoundedBox args={[0.68, 0.64, 2.34]} radius={0.035} position={[0, 0.32, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.5} />
+          <meshStandardMaterial color="#1e293b" roughness={0.46} metalness={0.22} />
         </RoundedBox>
-        {/* Media Console Wooden Drawer Slats */}
         <RoundedBox args={[0.04, 0.42, 2.08]} radius={0.01} position={[-0.33, 0.32, 0]}>
-          <meshStandardMaterial color="#a47148" roughness={0.62} />
+          <meshStandardMaterial
+            map={pbr.furnitureWalnut.map}
+            bumpMap={pbr.furnitureWalnut.bumpMap}
+            roughness={0.58}
+          />
         </RoundedBox>
-        {/* TV Pedestal + Slim Bezel Display */}
         <RoundedBox args={[0.2, 0.12, 0.6]} radius={0.02} position={[0.04, 0.7, 0]}>
-          <meshStandardMaterial color="#334155" />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} />
         </RoundedBox>
         <RoundedBox args={[0.09, 1.2, 2.12]} radius={0.025} position={[0.06, 1.38, 0]} castShadow>
-          <meshStandardMaterial color="#0f172a" roughness={0.32} />
+          <meshStandardMaterial color="#0f172a" roughness={0.28} metalness={0.28} />
         </RoundedBox>
         <mesh position={[0.01, 1.38, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <planeGeometry args={[1.98, 1.06]} />
@@ -601,40 +699,33 @@ export function MediaLounge({
         </mesh>
       </group>
 
-      {/* Authentic Sloped Retro Arcade Cabinet with Joystick & Buttons */}
+      {/* Sloped Retro Arcade Cabinet */}
       <group position={[0.48, 0, -1.52]}>
-        {/* Lower Pedestal Body */}
         <RoundedBox args={[0.78, 0.94, 0.68]} radius={0.03} position={[0, 0.47, 0]} castShadow>
-          <meshStandardMaterial color="#2563eb" roughness={0.48} />
+          <meshStandardMaterial map={pbr.carMetallic.map} color="#2563eb" roughness={0.4} metalness={0.18} />
         </RoundedBox>
-        {/* Upper Monitor Hood */}
         <RoundedBox args={[0.78, 0.88, 0.56]} radius={0.03} position={[0, 1.36, -0.06]} castShadow>
-          <meshStandardMaterial color="#1d4ed8" roughness={0.48} />
+          <meshStandardMaterial map={pbr.carMetallic.map} color="#1d4ed8" roughness={0.4} metalness={0.18} />
         </RoundedBox>
-        {/* Glowing Top Marquee */}
         <mesh position={[0, 1.66, 0.225]}>
           <planeGeometry args={[0.68, 0.2]} />
           <meshStandardMaterial map={marqueeTex} emissive="#fde047" emissiveIntensity={0.45} />
         </mesh>
-        {/* Sloped Retro Screen */}
         <mesh position={[0, 1.24, 0.23]} rotation={[-0.22, 0, 0]}>
           <planeGeometry args={[0.62, 0.52]} />
           <meshStandardMaterial map={arcadeTex} emissive="#0ea5e9" emissiveIntensity={0.35} />
         </mesh>
-        {/* Control Deck Shelf + Red Joystick + 4 Buttons */}
         <RoundedBox args={[0.76, 0.1, 0.34]} radius={0.02} position={[0, 0.93, 0.26]} rotation={[0.12, 0, 0]} castShadow>
-          <meshStandardMaterial color="#18181b" roughness={0.5} />
+          <meshStandardMaterial color="#18181b" roughness={0.45} />
         </RoundedBox>
-        {/* Red Ball-Top Joystick */}
         <mesh position={[-0.18, 1.01, 0.3]}>
           <cylinderGeometry args={[0.012, 0.012, 0.09, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.7} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} metalness={0.8} roughness={0.2} />
         </mesh>
         <mesh position={[-0.18, 1.06, 0.3]}>
           <sphereGeometry args={[0.032, 12, 12]} />
-          <meshStandardMaterial color="#ef4444" roughness={0.3} />
+          <meshPhysicalMaterial color="#ef4444" roughness={0.18} clearcoat={0.9} />
         </mesh>
-        {/* 4 Colorful Arcade Buttons */}
         {(
           [
             [0.06, 0.26, '#FFE66D'],
@@ -645,7 +736,7 @@ export function MediaLounge({
         ).map(([bx, bz, bcol], bi) => (
           <mesh key={bi} position={[bx, 0.99, bz]}>
             <cylinderGeometry args={[0.025, 0.028, 0.02, 10]} />
-            <meshStandardMaterial color={bcol} emissive={bcol} emissiveIntensity={0.3} />
+            <meshStandardMaterial color={bcol} emissive={bcol} emissiveIntensity={0.35} />
           </mesh>
         ))}
       </group>
@@ -653,7 +744,13 @@ export function MediaLounge({
   );
 }
 
-export function CertificatesWall({ nightMode }: { nightMode: boolean }) {
+export function CertificatesWall({
+  nightMode,
+  pbr,
+}: {
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+}) {
   const makeCertTex = (title: string, subtitle: string, badgeCol: string) => (
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -676,7 +773,6 @@ export function CertificatesWall({ nightMode }: { nightMode: boolean }) {
     ctx.font = '700 20px Nunito, sans-serif';
     ctx.fillText(subtitle, w / 2, 124);
 
-    // Gold/accent wax seal
     ctx.fillStyle = badgeCol;
     ctx.beginPath();
     ctx.arc(w / 2, 186, 26, 0, Math.PI * 2);
@@ -691,64 +787,88 @@ export function CertificatesWall({ nightMode }: { nightMode: boolean }) {
 
   return (
     <group position={[5.8, 0, -7.8]}>
-      {/* Fluted Walnut Credenza with 3 Drawers & Brass Handles */}
+      {/* PBR Walnut Credenza + Drawers & Brushed Brass Handles */}
       <RoundedBox args={[3.5, 0.84, 0.68]} radius={0.035} position={[0, 0.42, 0.2]} castShadow receiveShadow>
-        <meshStandardMaterial color="#9c6644" roughness={0.62} />
+        <meshStandardMaterial
+          map={pbr.furnitureWalnut.map}
+          bumpMap={pbr.furnitureWalnut.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.furnitureWalnut.roughnessMap}
+          roughness={0.56}
+        />
       </RoundedBox>
       {([-1.05, 0, 1.05] as const).map((dx) => (
         <group key={dx} position={[dx, 0.44, 0.545]}>
           <RoundedBox args={[0.96, 0.62, 0.03]} radius={0.015}>
-            <meshStandardMaterial color="#b07d56" roughness={0.58} />
+            <meshStandardMaterial
+              map={pbr.furnitureWalnut.map}
+              bumpMap={pbr.furnitureWalnut.bumpMap}
+              color="#c89b74"
+              roughness={0.52}
+            />
           </RoundedBox>
           <RoundedBox args={[0.26, 0.035, 0.04]} radius={0.01} position={[0, 0.14, 0.025]}>
-            <meshStandardMaterial color="#eab308" metalness={0.7} roughness={0.28} />
+            <meshStandardMaterial
+              map={pbr.brushedMetal.map}
+              color="#eab308"
+              metalness={0.78}
+              roughness={0.22}
+            />
           </RoundedBox>
         </group>
       ))}
 
-      {/* 2 Golden 3D Trophy Cups + Plant on Credenza */}
+      {/* 2 Metallic Trophy Cups + Ceramic Plant */}
       {([-0.9, 0.15] as const).map((tx, ti) => (
         <group key={tx} position={[tx, 0.84, 0.2]}>
           <RoundedBox args={[0.18, 0.08, 0.18]} radius={0.015} position={[0, 0.04, 0]} castShadow>
-            <meshStandardMaterial color="#18181b" roughness={0.5} />
+            <meshStandardMaterial color="#18181b" roughness={0.42} />
           </RoundedBox>
           <mesh position={[0, 0.15, 0]} castShadow>
             <cylinderGeometry args={[0.03, 0.045, 0.14, 10]} />
-            <meshStandardMaterial color="#facc15" metalness={0.72} roughness={0.22} />
+            <meshStandardMaterial color="#facc15" metalness={0.85} roughness={0.18} />
           </mesh>
           <mesh position={[0, 0.26, 0]} castShadow>
             <cylinderGeometry args={[0.11, 0.055, 0.16, 16]} />
-            <meshStandardMaterial color={ti === 0 ? '#facc15' : '#e2e8f0'} metalness={0.72} roughness={0.22} />
+            <meshStandardMaterial
+              color={ti === 0 ? '#facc15' : '#e2e8f0'}
+              metalness={0.85}
+              roughness={0.18}
+            />
           </mesh>
         </group>
       ))}
-      <PottedPlant position={[1.25, 0.84, 0.2]} scale={0.68} potColor="#f8fafc" />
+      <PottedPlant
+        position={[1.25, 0.84, 0.2]}
+        scale={0.68}
+        potColor="#f8fafc"
+        clayTex={pbr.terracottaClay}
+        foliageTex={pbr.foliageLeaf}
+      />
 
-      {/* 4 Wall Certificate Frames + Museum Spotlight Fixtures */}
       {([-1.28, -0.43, 0.43, 1.28] as const).map((fx, idx) => {
         const fy = 1.76 + (idx % 2 === 0 ? 0.12 : -0.08);
         return (
           <group key={fx} position={[fx, fy, -0.04]}>
             <RoundedBox args={[0.76, 0.56, 0.055]} radius={0.015} castShadow>
-              <meshStandardMaterial color="#18181b" roughness={0.45} />
+              <meshStandardMaterial color="#18181b" roughness={0.42} />
             </RoundedBox>
             <mesh position={[0, 0, 0.032]}>
               <planeGeometry args={[0.66, 0.46]} />
               <meshBasicMaterial map={certTextures[idx]} />
             </mesh>
-            {/* Brass Museum Gallery Top Light */}
             <group position={[0, 0.36, 0.12]}>
               <mesh position={[0, 0, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.015, 0.015, 0.16, 8]} />
-                <meshStandardMaterial color="#eab308" metalness={0.7} roughness={0.3} />
+                <meshStandardMaterial color="#eab308" metalness={0.78} roughness={0.25} />
               </mesh>
               <RoundedBox args={[0.26, 0.045, 0.07]} radius={0.015}>
                 <meshStandardMaterial
                   color="#eab308"
                   emissive="#fde047"
                   emissiveIntensity={nightMode ? 0.9 : 0.25}
-                  metalness={0.65}
-                  roughness={0.3}
+                  metalness={0.72}
+                  roughness={0.25}
                 />
               </RoundedBox>
             </group>
@@ -760,7 +880,13 @@ export function CertificatesWall({ nightMode }: { nightMode: boolean }) {
   );
 }
 
-export function TerminalStation({ nightMode }: { nightMode: boolean }) {
+export function TerminalStation({
+  nightMode,
+  pbr,
+}: {
+  nightMode: boolean;
+  pbr: StudioPbrLibrary;
+}) {
   const bashTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#09090b';
@@ -803,19 +929,24 @@ export function TerminalStation({ nightMode }: { nightMode: boolean }) {
     <group position={[8.6, 0, -5.5]}>
       {/* Dark Matte Developer Desk */}
       <RoundedBox args={[1.68, 0.1, 2.26]} radius={0.04} position={[0, 0.78, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#334155" roughness={0.5} />
+        <meshStandardMaterial
+          color="#334155"
+          bumpMap={pbr.leatherMatte.bumpMap}
+          bumpScale={0.008}
+          roughness={0.48}
+        />
       </RoundedBox>
       <RoundedBox args={[1.45, 0.76, 0.22]} radius={0.03} position={[0, 0.38, -0.88]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.55} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.4} roughness={0.5} />
       </RoundedBox>
       <RoundedBox args={[1.45, 0.76, 0.22]} radius={0.03} position={[0, 0.38, 0.88]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.55} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.4} roughness={0.5} />
       </RoundedBox>
 
       {/* Main Horizontal Bash Monitor */}
       <group position={[0.24, 1.22, -0.22]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox args={[1.28, 0.74, 0.06]} radius={0.025} castShadow>
-          <meshStandardMaterial color="#0f172a" roughness={0.4} />
+          <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.25} />
         </RoundedBox>
         <mesh position={[0, 0, 0.034]}>
           <planeGeometry args={[1.18, 0.64]} />
@@ -830,7 +961,7 @@ export function TerminalStation({ nightMode }: { nightMode: boolean }) {
       {/* Secondary Vertical Code/Log Monitor */}
       <group position={[0.2, 1.24, 0.68]} rotation={[0, -Math.PI / 2 - 0.24, 0]}>
         <RoundedBox args={[0.46, 0.82, 0.055]} radius={0.02} castShadow>
-          <meshStandardMaterial color="#0f172a" roughness={0.4} />
+          <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.25} />
         </RoundedBox>
         <mesh position={[0, 0, 0.03]}>
           <planeGeometry args={[0.4, 0.74]} />
@@ -842,23 +973,22 @@ export function TerminalStation({ nightMode }: { nightMode: boolean }) {
         </mesh>
       </group>
 
-      {/* Mechanical Keyboard + Mouse */}
       <RoundedBox args={[0.18, 0.025, 0.5]} radius={0.008} position={[-0.25, 0.84, -0.15]} castShadow>
-        <meshStandardMaterial color="#0f172a" roughness={0.45} />
+        <meshStandardMaterial color="#0f172a" roughness={0.42} />
       </RoundedBox>
       <RoundedBox args={[0.12, 0.025, 0.08]} radius={0.01} position={[-0.25, 0.84, 0.28]} castShadow>
-        <meshStandardMaterial color="#4ECDC4" roughness={0.4} />
+        <meshStandardMaterial color="#4ECDC4" roughness={0.38} />
       </RoundedBox>
 
-      {/* Articulated Architect Desk Lamp */}
+      {/* Brushed Metal Articulated Architect Desk Lamp */}
       <group position={[0.18, 0.83, -0.92]}>
         <mesh position={[0, 0.02, 0]} castShadow>
           <cylinderGeometry args={[0.12, 0.14, 0.04, 14]} />
-          <meshStandardMaterial color="#18181b" roughness={0.45} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#18181b" metalness={0.5} roughness={0.4} />
         </mesh>
         <mesh position={[-0.06, 0.28, 0]} rotation={[0, 0, 0.25]} castShadow>
           <cylinderGeometry args={[0.018, 0.018, 0.52, 8]} />
-          <meshStandardMaterial color="#475569" metalness={0.5} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} metalness={0.7} roughness={0.28} />
         </mesh>
         <mesh position={[-0.22, 0.5, 0]} rotation={[0, 0, -0.55]} castShadow>
           <coneGeometry args={[0.13, 0.18, 14]} />
@@ -866,13 +996,12 @@ export function TerminalStation({ nightMode }: { nightMode: boolean }) {
             color="#FFE66D"
             emissive="#fde047"
             emissiveIntensity={nightMode ? 0.8 : 0.15}
-            roughness={0.4}
+            roughness={0.35}
           />
         </mesh>
       </group>
 
-      {/* Developer Chair */}
-      <ErgonomicChair position={[-1.08, 0, -0.08]} rotationY={-Math.PI / 2} seatColor="#0f172a" />
+      <ErgonomicChair position={[-1.08, 0, -0.08]} rotationY={-Math.PI / 2} seatColor="#0f172a" pbr={pbr} />
 
       {nightMode && <pointLight position={[-0.5, 1.55, -0.3]} color="#4ade80" intensity={2.0} distance={5} />}
     </group>

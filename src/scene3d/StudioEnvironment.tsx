@@ -1,3 +1,4 @@
+import type { MutableRefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { ChibiAvatar } from './ChibiAvatar';
 import { BARISTA_NPC_AVATAR, LUKMAN_NPC_AVATAR } from './avatarConfig';
@@ -9,7 +10,7 @@ import { InteractiveZone, RoundedBox } from './StudioPrimitives';
 import {
   CoffeeCart,
   EntranceDecor,
-  ParkCar,
+  NeighborhoodPerimeter,
   SignPostProp,
   StreetLamp,
   TreeProp,
@@ -22,22 +23,29 @@ import {
   ServerSkillsCorner,
   TerminalStation,
 } from './props/InteriorProps';
+import { TrafficCars } from './props/TrafficCars';
 
 interface StudioEnvironmentProps {
   lang: Lang;
   nightMode: boolean;
   activeZone: ZoneId | null;
   nearbyZone: ZoneId | null;
+  playerPosRef: MutableRefObject<Vec2>;
+  canTriggerClick: (deltaPx: number) => boolean;
   onSelectZone: (zoneId: ZoneId) => void;
   onHoverZone: (zoneId: ZoneId | null) => void;
-  onGroundClick: (target: Vec2) => void;
+  onGroundClick: (target: Vec2, deltaPx: number) => void;
 }
+
+const ROAD_DASHES = Array.from({ length: 34 }, (_, i) => -66 + i * 4);
 
 export function StudioEnvironment({
   lang,
   nightMode,
   activeZone,
   nearbyZone,
+  playerPosRef,
+  canTriggerClick,
   onSelectZone,
   onHoverZone,
   onGroundClick,
@@ -64,10 +72,11 @@ export function StudioEnvironment({
 
   const handleFloorClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onGroundClick({ x: e.point.x, z: e.point.z });
+    if (!canTriggerClick(e.delta)) return;
+    onGroundClick({ x: e.point.x, z: e.point.z }, e.delta);
   };
 
-  const lawnTint = nightMode ? '#507253' : '#ffffff';
+  const lawnTint = nightMode ? '#4a6b4d' : '#ffffff';
   const roadTint = nightMode ? '#64748b' : '#ffffff';
   const paverTint = nightMode ? '#8a867e' : '#ffffff';
   const parquetTint = nightMode ? '#8c7e6d' : '#ffffff';
@@ -75,14 +84,14 @@ export function StudioEnvironment({
 
   return (
     <group>
-      {/* Textured Stylized Grass Ground Plane */}
+      {/* Seamless Horizon Lawn Plane (220 x 200m so edges disappear in fog) */}
       <mesh
         position={[0, 0, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
         onClick={handleFloorClick}
       >
-        <planeGeometry args={[58, 46]} />
+        <planeGeometry args={[220, 200]} />
         <meshStandardMaterial
           map={pbr.lawn.map}
           bumpMap={pbr.lawn.bumpMap}
@@ -93,86 +102,133 @@ export function StudioEnvironment({
         />
       </mesh>
 
-      {/* Textured Asphalt Street in Front (z: 6.2 -> 10.6) */}
+      {/* Continuous Two-Lane Textured Asphalt Avenue (220m wide into fog) */}
       <mesh position={[0, 0.009, 8.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[58, 4.4]} />
+        <planeGeometry args={[220, 4.4]} />
         <meshStandardMaterial
           map={pbr.asphalt.map}
           bumpMap={pbr.asphalt.bumpMap}
-          bumpScale={0.02}
+          bumpScale={0.022}
           roughnessMap={pbr.asphalt.roughnessMap}
           color={roadTint}
-          roughness={0.9}
+          roughness={0.88}
         />
       </mesh>
-      {/* Street Dashed Center Line */}
-      {([-12, -8, -4, 4, 8, 12] as const).map((rx) => (
+      {/* Continuous Street Dashed Divider */}
+      {ROAD_DASHES.filter((rx) => Math.abs(rx) > 2.2).map((rx) => (
         <mesh key={rx} position={[rx, 0.015, 8.4]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[2.0, 0.18]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.65} />
+          <planeGeometry args={[2.0, 0.16]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.78} />
         </mesh>
       ))}
-      {/* Crosswalk Stripes Leading to Studio Entrance */}
+      {/* Textured Zebra Crosswalk Leading to Studio Entrance */}
       {([-1.05, -0.52, 0, 0.52, 1.05] as const).map((cx) => (
-        <mesh key={cx} position={[cx, 0.015, 7.65]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.28, 2.5]} />
-          <meshStandardMaterial color="#f1f5f9" roughness={0.7} />
+        <mesh key={cx} position={[cx, 0.015, 8.4]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.28, 3.6]} />
+          <meshStandardMaterial
+            color="#f1f5f9"
+            bumpMap={pbr.asphalt.bumpMap}
+            bumpScale={0.015}
+            roughness={0.85}
+          />
         </mesh>
       ))}
 
-      {/* Textured Stone Paver Courtyard & Sidewalk Terrace (z: 2.25 -> 6.2) */}
-      <mesh position={[0, 0.022, 4.22]} receiveShadow>
-        <boxGeometry args={[21.2, 0.044, 4.02]} />
+      {/* Courtyard Stone Paver Sidewalk Terrace (extending cleanly to avenue sides) */}
+      <mesh position={[0, 0.022, 4.22]} receiveShadow onClick={handleFloorClick}>
+        <boxGeometry args={[23.2, 0.044, 4.04]} />
         <meshStandardMaterial
           map={pbr.paver.map}
           bumpMap={pbr.paver.bumpMap}
-          bumpScale={0.02}
+          bumpScale={0.022}
           roughnessMap={pbr.paver.roughnessMap}
+          color={paverTint}
+          roughness={0.84}
+        />
+      </mesh>
+      {/* Continuous Sidewalk Apron extending far left/right along road */}
+      <mesh position={[-55, 0.02, 5.1]} receiveShadow>
+        <boxGeometry args={[86.8, 0.04, 2.2]} />
+        <meshStandardMaterial
+          map={pbr.paver.map}
+          bumpMap={pbr.paver.bumpMap}
           color={paverTint}
           roughness={0.86}
         />
       </mesh>
-      {/* Stone Curb along Street Edge */}
-      <RoundedBox args={[21.4, 0.09, 0.2]} radius={0.025} position={[0, 0.045, 6.22]} receiveShadow>
-        <meshStandardMaterial color={nightMode ? '#64748b' : '#cbd5e1'} roughness={0.8} />
+      <mesh position={[55, 0.02, 5.1]} receiveShadow>
+        <boxGeometry args={[86.8, 0.04, 2.2]} />
+        <meshStandardMaterial
+          map={pbr.paver.map}
+          bumpMap={pbr.paver.bumpMap}
+          color={paverTint}
+          roughness={0.86}
+        />
+      </mesh>
+      {/* Continuous Stone Curb along Street Edge */}
+      <RoundedBox args={[196, 0.09, 0.2]} radius={0.025} position={[0, 0.045, 6.22]} receiveShadow>
+        <meshStandardMaterial
+          map={pbr.paver.map}
+          color={nightMode ? '#64748b' : '#cbd5e1'}
+          roughness={0.8}
+        />
       </RoundedBox>
-      {/* Welcome Teal Doormat */}
+      {/* Welcome Woven Teal Doormat */}
       <RoundedBox args={[2.7, 0.022, 1.15]} radius={0.01} position={[0, 0.048, DOOR_Z + 0.56]} receiveShadow>
-        <meshStandardMaterial color="#4ECDC4" roughness={0.85} />
+        <meshStandardMaterial
+          color="#4ECDC4"
+          bumpMap={pbr.rug.bumpMap}
+          bumpScale={0.02}
+          roughness={0.88}
+        />
       </RoundedBox>
 
-      {/* Studio Interior Warm Oak Parquet Floor Slab (x: -10..10, z: -8.2..2.25) */}
-      <mesh position={[0, 0.026, -2.97]} receiveShadow>
+      {/* Studio Interior Oak Parquet Floor Slab */}
+      <mesh position={[0, 0.026, -2.97]} receiveShadow onClick={handleFloorClick}>
         <boxGeometry args={[20.2, 0.052, 10.45]} />
         <meshStandardMaterial
           map={pbr.parquet.map}
           bumpMap={pbr.parquet.bumpMap}
-          bumpScale={0.018}
+          bumpScale={0.022}
           roughnessMap={pbr.parquet.roughnessMap}
           color={parquetTint}
-          roughness={0.68}
+          roughness={0.62}
         />
       </mesh>
 
-      {/* Studio Cut-Away Plaster Walls with Warm Oak Baseboard & Dark Cap Trim */}
+      {/* Subtle Baked Wall-Floor Ambient Occlusion Gradient Strips */}
+      <mesh position={[0, 0.055, -7.65]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[19.8, 0.65]} />
+        <meshBasicMaterial map={pbr.aoGradient} transparent depthWrite={false} />
+      </mesh>
+      <mesh position={[-9.55, 0.055, -2.97]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
+        <planeGeometry args={[10.1, 0.65]} />
+        <meshBasicMaterial map={pbr.aoGradient} transparent depthWrite={false} />
+      </mesh>
+      <mesh position={[9.55, 0.055, -2.97]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
+        <planeGeometry args={[10.1, 0.65]} />
+        <meshBasicMaterial map={pbr.aoGradient} transparent depthWrite={false} />
+      </mesh>
+
+      {/* Studio Cut-Away Plaster Walls with Walnut Baseboard & Brushed Slate Cap */}
       {/* North Back Wall */}
       <mesh position={[0, 1.5, -8.2]} castShadow receiveShadow>
         <boxGeometry args={[20.4, 3.0, 0.35]} />
         <meshStandardMaterial
           map={pbr.plaster.map}
           bumpMap={pbr.plaster.bumpMap}
-          bumpScale={0.012}
+          bumpScale={0.015}
           color={wallTint}
           roughness={0.88}
         />
       </mesh>
       <mesh position={[0, 0.14, -7.99]}>
         <boxGeometry args={[20.0, 0.18, 0.05]} />
-        <meshStandardMaterial color="#8b5a2b" roughness={0.68} />
+        <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.62} />
       </mesh>
       <mesh position={[0, 3.02, -8.2]}>
         <boxGeometry args={[20.5, 0.08, 0.42]} />
-        <meshStandardMaterial color="#334155" roughness={0.5} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.4} roughness={0.45} />
       </mesh>
 
       {/* West Left Wall */}
@@ -181,18 +237,18 @@ export function StudioEnvironment({
         <meshStandardMaterial
           map={pbr.plaster.map}
           bumpMap={pbr.plaster.bumpMap}
-          bumpScale={0.012}
+          bumpScale={0.015}
           color={wallTint}
           roughness={0.88}
         />
       </mesh>
       <mesh position={[-9.89, 0.14, -2.97]}>
         <boxGeometry args={[0.05, 0.18, 10.1]} />
-        <meshStandardMaterial color="#8b5a2b" roughness={0.68} />
+        <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.62} />
       </mesh>
       <mesh position={[-10.1, 3.02, -2.97]}>
         <boxGeometry args={[0.42, 0.08, 10.55]} />
-        <meshStandardMaterial color="#334155" roughness={0.5} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.4} roughness={0.45} />
       </mesh>
 
       {/* East Right Wall */}
@@ -201,79 +257,90 @@ export function StudioEnvironment({
         <meshStandardMaterial
           map={pbr.plaster.map}
           bumpMap={pbr.plaster.bumpMap}
-          bumpScale={0.012}
+          bumpScale={0.015}
           color={wallTint}
           roughness={0.88}
         />
       </mesh>
       <mesh position={[9.89, 0.14, -2.97]}>
         <boxGeometry args={[0.05, 0.18, 10.1]} />
-        <meshStandardMaterial color="#8b5a2b" roughness={0.68} />
+        <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.62} />
       </mesh>
       <mesh position={[10.1, 3.02, -2.97]}>
         <boxGeometry args={[0.42, 0.08, 10.55]} />
-        <meshStandardMaterial color="#334155" roughness={0.5} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.4} roughness={0.45} />
       </mesh>
 
-      {/* South Cut-Away Glass Storefront with Central Open Doorway & Mullions */}
-      {/* Left glass wing */}
+      {/* South Cut-Away Reflective Glass Storefront */}
       <mesh position={[-5.85, 0.35, DOOR_Z]} castShadow receiveShadow>
         <boxGeometry args={[8.5, 0.7, 0.28]} />
-        <meshStandardMaterial map={pbr.plaster.map} color={wallTint} roughness={0.85} />
+        <meshStandardMaterial map={pbr.plaster.map} bumpMap={pbr.plaster.bumpMap} color={wallTint} roughness={0.85} />
       </mesh>
       <mesh position={[-5.85, 1.32, DOOR_Z]}>
         <boxGeometry args={[8.3, 1.24, 0.08]} />
-        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.28} roughness={0.1} clearcoat={0.5} />
+        <meshPhysicalMaterial
+          color="#bae6fd"
+          transparent
+          opacity={0.28}
+          roughness={0.08}
+          clearcoat={0.85}
+          reflectivity={0.8}
+        />
       </mesh>
       {([-8.0, -5.85, -3.7] as const).map((mx) => (
         <mesh key={mx} position={[mx, 1.32, DOOR_Z]}>
           <boxGeometry args={[0.07, 1.26, 0.14]} />
-          <meshStandardMaterial color="#334155" roughness={0.45} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.4} />
         </mesh>
       ))}
       <mesh position={[-5.85, 1.95, DOOR_Z]}>
         <boxGeometry args={[8.4, 0.07, 0.16]} />
-        <meshStandardMaterial color="#334155" roughness={0.45} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.4} />
       </mesh>
 
-      {/* Right glass wing */}
       <mesh position={[5.85, 0.35, DOOR_Z]} castShadow receiveShadow>
         <boxGeometry args={[8.5, 0.7, 0.28]} />
-        <meshStandardMaterial map={pbr.plaster.map} color={wallTint} roughness={0.85} />
+        <meshStandardMaterial map={pbr.plaster.map} bumpMap={pbr.plaster.bumpMap} color={wallTint} roughness={0.85} />
       </mesh>
       <mesh position={[5.85, 1.32, DOOR_Z]}>
         <boxGeometry args={[8.3, 1.24, 0.08]} />
-        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.28} roughness={0.1} clearcoat={0.5} />
+        <meshPhysicalMaterial
+          color="#bae6fd"
+          transparent
+          opacity={0.28}
+          roughness={0.08}
+          clearcoat={0.85}
+          reflectivity={0.8}
+        />
       </mesh>
       {([3.7, 5.85, 8.0] as const).map((mx) => (
         <mesh key={mx} position={[mx, 1.32, DOOR_Z]}>
           <boxGeometry args={[0.07, 1.26, 0.14]} />
-          <meshStandardMaterial color="#334155" roughness={0.45} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.4} />
         </mesh>
       ))}
       <mesh position={[5.85, 1.95, DOOR_Z]}>
         <boxGeometry args={[8.4, 0.07, 0.16]} />
-        <meshStandardMaterial color="#334155" roughness={0.45} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.4} />
       </mesh>
 
       {/* Central Doorway Pillars & Overhead Channel Signboard */}
       <RoundedBox args={[0.18, 2.48, 0.32]} radius={0.03} position={[-1.62, 1.24, DOOR_Z]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.45} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.4} />
       </RoundedBox>
       <RoundedBox args={[0.18, 2.48, 0.32]} radius={0.03} position={[1.62, 1.24, DOOR_Z]} castShadow>
-        <meshStandardMaterial color="#1e293b" roughness={0.45} />
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.4} />
       </RoundedBox>
       <RoundedBox args={[3.55, 0.44, 0.26]} radius={0.04} position={[0, 2.48, DOOR_Z]} castShadow>
-        <meshStandardMaterial color="#18181b" roughness={0.45} />
+        <meshStandardMaterial color="#18181b" roughness={0.42} />
       </RoundedBox>
       <mesh position={[0, 2.48, DOOR_Z + 0.136]}>
         <planeGeometry args={[3.3, 0.34]} />
         <meshBasicMaterial map={entranceHeaderTex} />
       </mesh>
 
-      <EntranceDecor />
+      <EntranceDecor pbr={pbr} />
 
-      {/* Studio Interior Ambient Warmth at Night */}
       {nightMode && (
         <>
           <pointLight position={[-5, 2.8, -3]} color="#fef3c7" intensity={4.6} distance={19} />
@@ -281,16 +348,17 @@ export function StudioEnvironment({
         </>
       )}
 
-      {/* === 8 INTERACTIVE ZONES === */}
+      {/* === 8 INTERACTIVE ZONES (Protected by canTriggerClick Drag Guard) === */}
       <InteractiveZone
         zoneId="about"
         active={activeZone === 'about'}
         nearby={nearbyZone === 'about'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[-1.85, 2.55, 3.6]}
       >
-        <SignPostProp lang={lang} />
+        <SignPostProp lang={lang} pbr={pbr} />
         <group position={[-0.08, 0, 3.72]} rotation={[0, -0.18, 0]}>
           <ChibiAvatar
             appearance={LUKMAN_NPC_AVATAR}
@@ -305,10 +373,11 @@ export function StudioEnvironment({
         active={activeZone === 'contact'}
         nearby={nearbyZone === 'contact'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[-4.9, 2.95, 4.35]}
       >
-        <CoffeeCart lang={lang} nightMode={nightMode} />
+        <CoffeeCart lang={lang} nightMode={nightMode} pbr={pbr} />
         <group position={[-4.85, 0, 5.45]} rotation={[0, 0.3, 0]}>
           <ChibiAvatar
             appearance={BARISTA_NPC_AVATAR}
@@ -323,10 +392,11 @@ export function StudioEnvironment({
         active={activeZone === 'projects'}
         nearby={nearbyZone === 'projects'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[0, 2.05, -3.8]}
       >
-        <DeveloperDeskCluster lang={lang} nightMode={nightMode} />
+        <DeveloperDeskCluster lang={lang} nightMode={nightMode} pbr={pbr} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -334,10 +404,11 @@ export function StudioEnvironment({
         active={activeZone === 'process'}
         nearby={nearbyZone === 'process'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[-6.7, 2.6, -4.0]}
       >
-        <MeetingStation lang={lang} />
+        <MeetingStation lang={lang} pbr={pbr} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -345,10 +416,11 @@ export function StudioEnvironment({
         active={activeZone === 'skills'}
         nearby={nearbyZone === 'skills'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[-8.2, 2.6, -0.4]}
       >
-        <ServerSkillsCorner nightMode={nightMode} />
+        <ServerSkillsCorner nightMode={nightMode} pbr={pbr} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -356,15 +428,11 @@ export function StudioEnvironment({
         active={activeZone === 'multimedia'}
         nearby={nearbyZone === 'multimedia'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[7.4, 2.55, -0.8]}
       >
-        <MediaLounge
-          lang={lang}
-          nightMode={nightMode}
-          rugTextures={pbr.rug}
-          sofaTextures={pbr.sofa}
-        />
+        <MediaLounge lang={lang} nightMode={nightMode} pbr={pbr} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -372,10 +440,11 @@ export function StudioEnvironment({
         active={activeZone === 'certificates'}
         nearby={nearbyZone === 'certificates'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[5.8, 2.6, -7.2]}
       >
-        <CertificatesWall nightMode={nightMode} />
+        <CertificatesWall nightMode={nightMode} pbr={pbr} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -383,22 +452,23 @@ export function StudioEnvironment({
         active={activeZone === 'terminal'}
         nearby={nearbyZone === 'terminal'}
         onSelect={onSelectZone}
+        canTriggerClick={canTriggerClick}
         onHoverChange={onHoverZone}
         indicatorPos={[8.6, 2.35, -5.5]}
       >
-        <TerminalStation nightMode={nightMode} />
+        <TerminalStation nightMode={nightMode} pbr={pbr} />
       </InteractiveZone>
 
-      {/* === DECORATIVE OUTDOOR SCENERY === */}
-      <ParkCar position={[-4.2, 0, 7.65]} bodyColor="#f87171" cabinColor="#fca5a5" nightMode={nightMode} />
-      <ParkCar position={[4.5, 0, 7.65]} bodyColor="#60a5fa" cabinColor="#93c5fd" nightMode={nightMode} />
-      <TreeProp position={[-8.8, 0, 5.4]} scale={1.15} />
-      <TreeProp position={[-11.2, 0, 2.0]} scale={1.0} />
-      <TreeProp position={[8.8, 0, 4.8]} scale={1.1} />
-      <TreeProp position={[11.4, 0, -1.5]} scale={1.05} />
-      <TreeProp position={[-11.4, 0, -5.5]} scale={1.2} />
-      <StreetLamp position={[-2.9, 0, 6.0]} nightMode={nightMode} />
-      <StreetLamp position={[3.2, 0, 6.0]} nightMode={nightMode} />
+      {/* === LIVE 2-WAY STREET TRAFFIC === */}
+      <TrafficCars pbr={pbr} nightMode={nightMode} playerPosRef={playerPosRef} />
+
+      {/* === COURTYARD TREES, LAMPS & SEAMLESS NEIGHBORHOOD PERIMETER === */}
+      <TreeProp position={[-8.8, 0, 4.9]} scale={1.15} pbr={pbr} />
+      <TreeProp position={[8.8, 0, 4.8]} scale={1.1} pbr={pbr} />
+      <StreetLamp position={[-2.9, 0, 5.95]} nightMode={nightMode} pbr={pbr} />
+      <StreetLamp position={[3.2, 0, 5.95]} nightMode={nightMode} pbr={pbr} />
+
+      <NeighborhoodPerimeter pbr={pbr} nightMode={nightMode} />
     </group>
   );
 }
