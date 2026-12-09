@@ -2,7 +2,7 @@ import type { MutableRefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { StudioCharacter } from './ChibiAvatar';
 import { DOOR_Z } from './navigation';
-import type { Vec2 } from './navigation';
+import type { SeatTarget, Vec2 } from './navigation';
 import type { Lang, ZoneId } from '../data/portfolioData';
 import { useProceduralTexture, useStudioPbrTextures } from './pbrTextures';
 import { InteractiveZone, RoundedBox } from './StudioPrimitives';
@@ -24,6 +24,7 @@ import {
 } from './props/InteriorProps';
 import { TrafficCars } from './props/TrafficCars';
 import { StudioHouseUpper } from './props/StudioHouseUpper';
+import { StudioLivingProps } from './props/StudioLivingProps';
 
 interface StudioEnvironmentProps {
   lang: Lang;
@@ -36,9 +37,11 @@ interface StudioEnvironmentProps {
   onSelectZone: (zoneId: ZoneId) => void;
   onHoverZone: (zoneId: ZoneId | null) => void;
   onGroundClick: (target: Vec2, deltaPx: number) => void;
+  onSitAt: (seat: SeatTarget) => void;
+  onActionToast: (message: string) => void;
 }
 
-const ROAD_DASHES = Array.from({ length: 34 }, (_, i) => -66 + i * 4);
+const ROAD_DASHES = Array.from({ length: 44 }, (_, i) => -86 + i * 4);
 
 export function StudioEnvironment({
   lang,
@@ -51,6 +54,8 @@ export function StudioEnvironment({
   onSelectZone,
   onHoverZone,
   onGroundClick,
+  onSitAt,
+  onActionToast,
 }: StudioEnvironmentProps) {
   const pbr = useStudioPbrTextures();
 
@@ -62,10 +67,10 @@ export function StudioEnvironment({
       ctx.lineWidth = 8;
       ctx.strokeRect(8, 8, w - 16, h - 16);
       ctx.fillStyle = '#FFE66D';
-      ctx.font = '900 46px Nunito, sans-serif';
+      ctx.font = '900 48px Nunito, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('NULLSANZ.DEV  ·  STUDIO', w / 2, h / 2);
+      ctx.fillText('null.cloud  ·  STUDIO', w / 2, h / 2);
     },
     [],
     640,
@@ -326,18 +331,18 @@ export function StudioEnvironment({
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.4} />
       </mesh>
 
-      {/* Central Doorway Pillars & Overhead Channel Signboard */}
-      <RoundedBox args={[0.18, 2.48, 0.32]} radius={0.03} position={[-1.62, 1.24, DOOR_Z]} castShadow>
+      {/* Central Doorway Pillars & Overhead Channel Signboard (proud of wall, ZERO z-fighting!) */}
+      <RoundedBox args={[0.2, 2.48, 0.36]} radius={0.03} position={[-1.62, 1.24, DOOR_Z]} castShadow>
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.4} />
       </RoundedBox>
-      <RoundedBox args={[0.18, 2.48, 0.32]} radius={0.03} position={[1.62, 1.24, DOOR_Z]} castShadow>
+      <RoundedBox args={[0.2, 2.48, 0.36]} radius={0.03} position={[1.62, 1.24, DOOR_Z]} castShadow>
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.4} />
       </RoundedBox>
-      <RoundedBox args={[3.55, 0.44, 0.26]} radius={0.04} position={[0, 2.48, DOOR_Z]} castShadow>
-        <meshStandardMaterial color="#18181b" roughness={0.42} />
+      <RoundedBox args={[3.58, 0.44, 0.36]} radius={0.04} position={[0, 2.48, DOOR_Z + 0.03]} castShadow>
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#18181b" roughness={0.42} metalness={0.35} />
       </RoundedBox>
-      <mesh position={[0, 2.48, DOOR_Z + 0.136]}>
-        <planeGeometry args={[3.3, 0.34]} />
+      <mesh position={[0, 2.48, DOOR_Z + 0.215]}>
+        <planeGeometry args={[3.32, 0.34]} />
         <meshBasicMaterial map={entranceHeaderTex} />
       </mesh>
 
@@ -401,7 +406,14 @@ export function StudioEnvironment({
         onHoverChange={onHoverZone}
         indicatorPos={[0, 2.05, -3.8]}
       >
-        <DeveloperDeskCluster lang={lang} nightMode={nightMode} pbr={pbr} />
+        <DeveloperDeskCluster
+          lang={lang}
+          nightMode={nightMode}
+          pbr={pbr}
+          canTriggerClick={canTriggerClick}
+          onSitAt={onSitAt}
+          onActionToast={onActionToast}
+        />
       </InteractiveZone>
 
       <InteractiveZone
@@ -413,7 +425,7 @@ export function StudioEnvironment({
         onHoverChange={onHoverZone}
         indicatorPos={[-6.7, 2.6, -4.0]}
       >
-        <MeetingStation lang={lang} pbr={pbr} />
+        <MeetingStation lang={lang} pbr={pbr} canTriggerClick={canTriggerClick} onSitAt={onSitAt} />
       </InteractiveZone>
 
       <InteractiveZone
@@ -425,7 +437,13 @@ export function StudioEnvironment({
         onHoverChange={onHoverZone}
         indicatorPos={[-8.2, 2.6, -0.4]}
       >
-        <ServerSkillsCorner nightMode={nightMode} pbr={pbr} />
+        <ServerSkillsCorner
+          lang={lang}
+          nightMode={nightMode}
+          pbr={pbr}
+          canTriggerClick={canTriggerClick}
+          onActionToast={onActionToast}
+        />
       </InteractiveZone>
 
       <InteractiveZone
@@ -437,7 +455,14 @@ export function StudioEnvironment({
         onHoverChange={onHoverZone}
         indicatorPos={[7.4, 2.55, -0.8]}
       >
-        <MediaLounge lang={lang} nightMode={nightMode} pbr={pbr} />
+        <MediaLounge
+          lang={lang}
+          nightMode={nightMode}
+          pbr={pbr}
+          canTriggerClick={canTriggerClick}
+          onSitAt={onSitAt}
+          onActionToast={onActionToast}
+        />
       </InteractiveZone>
 
       <InteractiveZone
@@ -461,8 +486,25 @@ export function StudioEnvironment({
         onHoverChange={onHoverZone}
         indicatorPos={[8.6, 2.35, -5.5]}
       >
-        <TerminalStation nightMode={nightMode} pbr={pbr} />
+        <TerminalStation
+          lang={lang}
+          nightMode={nightMode}
+          pbr={pbr}
+          canTriggerClick={canTriggerClick}
+          onSitAt={onSitAt}
+          onActionToast={onActionToast}
+        />
       </InteractiveZone>
+
+      {/* === 2 STUDIO CATS (MOCHI & NEKO) + CLOCK + SPEAKERS + BISTRO CAFE + BICYCLE === */}
+      <StudioLivingProps
+        lang={lang}
+        nightMode={nightMode}
+        pbr={pbr}
+        canTriggerClick={canTriggerClick}
+        onSitAt={onSitAt}
+        onActionToast={onActionToast}
+      />
 
       {/* === LIVE 2-WAY STREET TRAFFIC === */}
       <TrafficCars pbr={pbr} nightMode={nightMode} playerPosRef={playerPosRef} />

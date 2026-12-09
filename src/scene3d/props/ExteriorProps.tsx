@@ -19,9 +19,9 @@ export function SignPostProp({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrary 
       ctx.stroke();
 
       ctx.fillStyle = '#18181b';
-      ctx.font = '900 84px Nunito, sans-serif';
+      ctx.font = '900 92px Nunito, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('NULLSANZ.DEV', w / 2, 118);
+      ctx.fillText('null.cloud', w / 2, 118);
 
       ctx.fillStyle = '#0f766e';
       ctx.font = '800 40px Nunito, sans-serif';

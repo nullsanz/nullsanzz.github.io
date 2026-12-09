@@ -56,10 +56,10 @@ export interface CertificateItem {
 export const PROFILE_INFO = {
   name: 'Lukmanul Hakim',
   alias: 'Nullsanz',
-  brand: 'NULLSANZ.DEV',
+  brand: 'null.cloud',
   location: 'Karawang, Jawa Barat, Indonesia',
   avatarUrl:
-    'https://res.cloudinary.com/s6fg76lj/image/upload/f_auto,q_auto:good,w_500,c_limit/nullsanz-portfolio/avatar/lukman',
+    'https://res.cloudinary.com/onxx2eka/image/upload/f_auto,q_auto:good,w_600,c_limit/nullsanz-portfolio/avatar/lukman-ut-2026.jpg',
   cvUrl: 'https://drive.google.com/file/d/17XVc3APcLqBIikroOj8fSLbPgQH3HmnY/view?usp=drive_link',
   whatsapp: '6285718532060',
   whatsappDisplay: '+62 857-1853-2060',

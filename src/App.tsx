@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang, ZoneId } from './data/portfolioData';
+import type { SeatTarget } from './scene3d/navigation';
 import { WorldCanvas } from './scene3d/WorldScene';
 import type { CameraCommand, DpadVector, FastTravelRequest } from './scene3d/WorldScene';
 import { Fallback2DView } from './components/Fallback2DView';
@@ -35,8 +36,18 @@ export function App() {
   const [currentLocation, setCurrentLocation] = useState<string>('LUAR · Halaman Depan');
   const [fastTravelRequest, setFastTravelRequest] = useState<FastTravelRequest | null>(null);
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
+  const [sittingSeat, setSittingSeat] = useState<SeatTarget | null>(null);
+  const [standUpNonce, setStandUpNonce] = useState<number>(0);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [sceneReady, setSceneReady] = useState<boolean>(false);
+
+  const handleActionToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 3200);
+  }, []);
 
   // Zero-lag mutable ref shared between Free Fire-style Analog Joystick & 3D World loop
   const analogRef = useRef<DpadVector>({ x: 0, z: 0 });
@@ -94,12 +105,15 @@ export function App() {
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
               cameraCommand={cameraCommand}
+              standUpNonce={standUpNonce}
               analogRef={analogRef}
               onOpenZone={handleOpenZone}
               onNearbyZoneChange={setNearbyZone}
               onHoverZoneChange={setHoveredZone}
               onWalkingToZoneChange={setWalkingToZone}
               onLocationChange={setCurrentLocation}
+              onSittingChange={setSittingSeat}
+              onActionToast={handleActionToast}
               onFirstInteraction={handleFirstInteraction}
               onSceneReady={() => setSceneReady(true)}
             />
@@ -114,6 +128,8 @@ export function App() {
             hoveredZone={hoveredZone}
             walkingToZone={walkingToZone}
             activeZone={activeZone}
+            sittingSeat={sittingSeat}
+            toastMessage={toastMessage}
             hasInteracted={hasInteracted}
             analogRef={analogRef}
             onToggleLang={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
@@ -122,6 +138,7 @@ export function App() {
             onSwitchTo2D={() => setViewMode('2d')}
             onFastTravel={handleFastTravel}
             onOpenZoneNow={handleOpenZone}
+            onStandUp={() => setStandUpNonce((n) => n + 1)}
             onCameraAction={handleCameraAction}
             onFirstInteraction={handleFirstInteraction}
           />

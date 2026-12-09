@@ -9,6 +9,7 @@ export type CharacterVariant = 'visitor' | 'lukman' | 'barista';
 interface StudioCharacterProps {
   variant: CharacterVariant;
   walking?: boolean;
+  sitting?: boolean;
   bubbleText?: string;
   bubbleAccent?: string;
   onClick?: () => void;
@@ -68,6 +69,7 @@ const VARIANT_PALETTE = {
 export function StudioCharacter({
   variant,
   walking = false,
+  sitting = false,
   bubbleText,
   bubbleAccent = '#FFE66D',
   onClick,
@@ -204,16 +206,22 @@ export function StudioCharacter({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const stride = walking ? Math.sin(t * 12) * 0.56 : 0;
+    const stride = walking && !sitting ? Math.sin(t * 12) * 0.56 : 0;
 
     if (leftLeg.current && rightLeg.current) {
-      leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, stride, 0.25);
-      rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, -stride, 0.25);
+      const targetLeftLegX = sitting ? -1.42 : stride;
+      const targetRightLegX = sitting ? -1.42 : -stride;
+      const targetLegZ = sitting ? 0.08 : 0;
+      leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, targetLeftLegX, 0.25);
+      rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, targetRightLegX, 0.25);
+      leftLeg.current.position.z = THREE.MathUtils.lerp(leftLeg.current.position.z, targetLegZ, 0.25);
+      rightLeg.current.position.z = THREE.MathUtils.lerp(rightLeg.current.position.z, targetLegZ, 0.25);
     }
 
     if (leftArm.current && rightArm.current) {
-      leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, -stride * 0.82, 0.25);
-      if (cfg.waveIdle && !walking) {
+      const targetLeftArmX = sitting ? -0.58 + Math.sin(t * 3.1) * 0.05 : -stride * 0.82;
+      leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, targetLeftArmX, 0.25);
+      if (cfg.waveIdle && !walking && !sitting) {
         // Lukman friendly wave animation
         rightArm.current.rotation.z = THREE.MathUtils.lerp(
           rightArm.current.rotation.z,
@@ -222,20 +230,25 @@ export function StudioCharacter({
         );
         rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, 0.25, 0.18);
       } else {
+        const targetRightArmX = sitting ? -0.58 - Math.sin(t * 3.1) * 0.05 : stride * 0.82;
         rightArm.current.rotation.z = THREE.MathUtils.lerp(rightArm.current.rotation.z, 0, 0.2);
-        rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, stride * 0.82, 0.25);
+        rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, targetRightArmX, 0.25);
       }
     }
 
     if (bodyGroup.current) {
-      const bounceY = walking ? Math.abs(Math.sin(t * 12)) * 0.052 : Math.sin(t * 2.2) * 0.01;
+      const bounceY = sitting
+        ? -0.14 + Math.sin(t * 2.0) * 0.006
+        : walking
+          ? Math.abs(Math.sin(t * 12)) * 0.052
+          : Math.sin(t * 2.2) * 0.01;
       bodyGroup.current.position.y = THREE.MathUtils.lerp(bodyGroup.current.position.y, bounceY, 0.25);
     }
 
     if (torsoGroup.current) {
       // Natural slight forward lean & torso counter-twist while walking
-      const targetLean = walking ? 0.09 : 0;
-      const targetTwist = walking ? Math.sin(t * 12) * 0.07 : 0;
+      const targetLean = sitting ? 0.04 : walking ? 0.09 : 0;
+      const targetTwist = walking && !sitting ? Math.sin(t * 12) * 0.07 : 0;
       torsoGroup.current.rotation.x = THREE.MathUtils.lerp(torsoGroup.current.rotation.x, targetLean, 0.2);
       torsoGroup.current.rotation.y = THREE.MathUtils.lerp(torsoGroup.current.rotation.y, targetTwist, 0.2);
     }

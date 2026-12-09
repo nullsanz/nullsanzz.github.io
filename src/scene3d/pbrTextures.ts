@@ -31,6 +31,10 @@ export interface StudioPbrLibrary {
   roofShingles: PbrTextureSet;
   exteriorWoodSiding: PbrTextureSet;
   brickWall: PbrTextureSet;
+  terrazzoStone: PbrTextureSet;
+  wovenRattan: PbrTextureSet;
+  quiltedFabric: PbrTextureSet;
+  darkSlateGrain: PbrTextureSet;
   aoGradient: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -894,6 +898,10 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
     const roofShingles = createRoofShinglesSet(9, 4);
     const exteriorWoodSiding = createExteriorWoodSidingSet(6, 2);
     const brickWall = createBrickWallSet(8, 2);
+    const terrazzoStone = createTerrazzoStoneSet(2, 2);
+    const wovenRattan = createWovenRattanSet(3, 3);
+    const quiltedFabric = createQuiltedFabricSet(3, 3);
+    const darkSlateGrain = createDarkSlateGrainSet(2, 2);
     const aoGradient = createAoGradientTexture();
 
     const sets = [
@@ -919,6 +927,10 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       roofShingles,
       exteriorWoodSiding,
       brickWall,
+      terrazzoStone,
+      wovenRattan,
+      quiltedFabric,
+      darkSlateGrain,
     ];
 
     return {
@@ -944,6 +956,10 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       roofShingles,
       exteriorWoodSiding,
       brickWall,
+      terrazzoStone,
+      wovenRattan,
+      quiltedFabric,
+      darkSlateGrain,
       aoGradient,
       dispose: () => {
         sets.forEach((s) => s.dispose());
@@ -954,6 +970,165 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
 
   useEffect(() => () => lib.dispose(), [lib]);
   return lib;
+}
+
+function createTerrazzoStoneSet(repeatX = 2, repeatY = 2): PbrTextureSet {
+  const size = 256;
+  const rand = makeSeededRand(90112);
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#f5f0e6';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#c8c8c8';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#787878';
+  ctxR.fillRect(0, 0, size, size);
+
+  const chipColors = ['#d4a373', '#94a3b8', '#4ECDC4', '#e07a5f', '#475569', '#e9d8a6'];
+  for (let i = 0; i < 240; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 2 + rand() * 7;
+    const sides = 4 + Math.floor(rand() * 3);
+    const col = chipColors[Math.floor(rand() * chipColors.length)];
+    ctxM.fillStyle = col;
+    ctxB.fillStyle = rand() > 0.5 ? '#dedede' : '#b2b2b2';
+    ctxR.fillStyle = '#525252';
+    for (const ctx of [ctxM, ctxB, ctxR]) {
+      ctx.beginPath();
+      for (let s = 0; s < sides; s++) {
+        const a = (s / sides) * Math.PI * 2 + rand() * 0.4;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
+function createWovenRattanSet(repeatX = 3, repeatY = 3): PbrTextureSet {
+  const size = 256;
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#9c6f3e';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#606060';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#b4b4b4';
+  ctxR.fillRect(0, 0, size, size);
+
+  const step = 32;
+  for (let row = 0; row < size / step; row++) {
+    for (let col = 0; col < size / step; col++) {
+      const x = col * step;
+      const y = row * step;
+      const horiz = (row + col) % 2 === 0;
+      const g = horiz
+        ? ctxM.createLinearGradient(x, y, x, y + step)
+        : ctxM.createLinearGradient(x, y, x + step, y);
+      g.addColorStop(0, '#b5844e');
+      g.addColorStop(0.5, '#dfb37c');
+      g.addColorStop(1, '#9b6c39');
+      ctxM.fillStyle = g;
+      ctxM.fillRect(x + 2, y + 2, step - 4, step - 4);
+      ctxB.fillStyle = horiz ? '#e4e4e4' : '#c6c6c6';
+      ctxB.fillRect(x + 3, y + 3, step - 6, step - 6);
+      ctxR.fillStyle = '#969696';
+      ctxR.fillRect(x + 3, y + 3, step - 6, step - 6);
+    }
+  }
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
+function createQuiltedFabricSet(repeatX = 3, repeatY = 3): PbrTextureSet {
+  const size = 256;
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#ffffff';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#d6d6d6';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#c8c8c8';
+  ctxR.fillRect(0, 0, size, size);
+
+  // Subtle fabric micro-weave
+  for (let i = 0; i < size; i += 4) {
+    ctxM.fillStyle = i % 8 === 0 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.04)';
+    ctxM.fillRect(0, i, size, 2);
+    ctxM.fillRect(i, 0, 2, size);
+  }
+
+  // Diamond tufted seams + recessed stitch buttons
+  const cell = 64;
+  ctxM.strokeStyle = 'rgba(0,0,0,0.14)';
+  ctxM.lineWidth = 2;
+  ctxB.strokeStyle = '#686868';
+  ctxB.lineWidth = 3;
+  for (let i = -size; i <= size * 2; i += cell) {
+    for (const ctx of [ctxM, ctxB]) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + size, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i, size);
+      ctx.lineTo(i + size, 0);
+      ctx.stroke();
+    }
+  }
+  for (let y = 0; y <= size; y += cell / 2) {
+    for (let x = (y % cell === 0 ? 0 : cell / 2); x <= size; x += cell) {
+      ctxM.fillStyle = 'rgba(0,0,0,0.22)';
+      ctxM.beginPath();
+      ctxM.arc(x, y, 4, 0, Math.PI * 2);
+      ctxM.fill();
+      ctxB.fillStyle = '#383838';
+      ctxB.beginPath();
+      ctxB.arc(x, y, 5, 0, Math.PI * 2);
+      ctxB.fill();
+    }
+  }
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
+}
+
+function createDarkSlateGrainSet(repeatX = 2, repeatY = 2): PbrTextureSet {
+  const size = 256;
+  const rand = makeSeededRand(77421);
+  const [cMap, ctxM] = makeCanvas(size);
+  const [cBump, ctxB] = makeCanvas(size);
+  const [cRough, ctxR] = makeCanvas(size);
+
+  ctxM.fillStyle = '#242c3c';
+  ctxM.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#808080';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#8e8e8e';
+  ctxR.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 650; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const w = 10 + rand() * 44;
+    const h = 1.5 + rand() * 3;
+    const shade = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.09)';
+    ctxM.fillStyle = shade;
+    ctxM.fillRect(x, y, w, h);
+    ctxB.fillStyle = rand() > 0.5 ? '#969696' : '#6c6c6c';
+    ctxB.fillRect(x, y, w, h);
+    ctxR.fillStyle = rand() > 0.5 ? '#a2a2a2' : '#767676';
+    ctxR.fillRect(x, y, w, h);
+  }
+  return packSet(cMap, cBump, cRough, repeatX, repeatY);
 }
 
 export function useCottonKnitTexture(): PbrTextureSet {

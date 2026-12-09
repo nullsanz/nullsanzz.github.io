@@ -37,10 +37,10 @@ export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpper
       ctx.strokeRect(10, 10, w - 20, h - 20);
 
       ctx.fillStyle = '#FFE66D';
-      ctx.font = '900 58px Nunito, sans-serif';
+      ctx.font = '900 62px Nunito, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('NULLSANZ.DEV', w / 2, h * 0.44);
+      ctx.fillText('null.cloud', w / 2, h * 0.42);
 
       ctx.fillStyle = '#4ECDC4';
       ctx.font = '800 24px JetBrains Mono, monospace';
@@ -107,9 +107,31 @@ export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpper
         />
       </mesh>
 
-      {/* South Front Upper Architectural Facade with Wood-Slat Cladding & Clerestory Windows */}
-      <mesh position={[0, 3.18, DOOR_Z]} castShadow receiveShadow>
-        <boxGeometry args={[20.45, 2.38, 0.32]} />
+      {/* South Front Upper Architectural Facade — cleanly split above doorway header (ZERO z-fighting!) */}
+      {/* Full-width upper facade band strictly above doorway beam (y: 2.74 -> 4.36) */}
+      <mesh position={[0, 3.55, DOOR_Z]} castShadow receiveShadow>
+        <boxGeometry args={[20.45, 1.62, 0.3]} />
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.022}
+          color={woodTint}
+          roughness={0.76}
+        />
+      </mesh>
+      {/* Left & Right lower infill panels framing doorway pillars with 0.03m clearance */}
+      <mesh position={[-5.98, 2.36, DOOR_Z]} castShadow receiveShadow>
+        <boxGeometry args={[8.46, 0.76, 0.28]} />
+        <meshStandardMaterial
+          map={pbr.exteriorWoodSiding.map}
+          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          bumpScale={0.022}
+          color={woodTint}
+          roughness={0.76}
+        />
+      </mesh>
+      <mesh position={[5.98, 2.36, DOOR_Z]} castShadow receiveShadow>
+        <boxGeometry args={[8.46, 0.76, 0.28]} />
         <meshStandardMaterial
           map={pbr.exteriorWoodSiding.map}
           bumpMap={pbr.exteriorWoodSiding.bumpMap}
@@ -167,8 +189,8 @@ export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpper
         </mesh>
       </group>
 
-      {/* Modern Overhanging Entry Porch Awning above Front Door */}
-      <group position={[0, 2.74, DOOR_Z + 0.72]}>
+      {/* Modern Overhanging Entry Porch Awning cleanly above doorway header (y = 2.84) */}
+      <group position={[0, 2.84, DOOR_Z + 0.78]}>
         <RoundedBox args={[4.4, 0.14, 1.32]} radius={0.03} rotation={[0.08, 0, 0]} castShadow>
           <meshStandardMaterial
             map={pbr.brushedMetal.map}
@@ -181,6 +203,13 @@ export function StudioHouseUpper({ pbr, nightMode, isCutaway }: StudioHouseUpper
           <boxGeometry args={[4.1, 0.03, 1.1]} />
           <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.62} />
         </mesh>
+        {/* Crisp Angled Steel Tie-Rods anchored cleanly to upper wall */}
+        {([-1.85, 1.85] as const).map((tx) => (
+          <mesh key={tx} position={[tx, 0.28, -0.18]} rotation={[0.68, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.02, 0.02, 0.92, 8]} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.65} roughness={0.35} />
+          </mesh>
+        ))}
         {nightMode && <pointLight position={[0, -0.25, 0.1]} color="#fef08a" intensity={2.6} distance={6} />}
       </group>
 

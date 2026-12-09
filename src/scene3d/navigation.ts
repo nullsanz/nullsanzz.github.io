@@ -5,6 +5,15 @@ export interface Vec2 {
   z: number;
 }
 
+export interface SeatTarget {
+  id: string;
+  label: { id: string; en: string };
+  seatAt: Vec2;
+  seatY: number;
+  approachAt: Vec2;
+  yaw: number;
+}
+
 export interface RectCollider {
   minX: number;
   maxX: number;
@@ -43,6 +52,10 @@ export const OBSTACLE_RECTS: RectCollider[] = [
   { minX: -6.55, maxX: -3.45, minZ: 3.45, maxZ: 5.15 },
   // Tiang plang depan
   { minX: -2.95, maxX: -0.8, minZ: 3.3, maxZ: 4.12 },
+  // Meja bistro kafe teras timur (kursi bisa diduduki!)
+  { minX: 4.75, maxX: 5.75, minZ: 3.9, maxZ: 4.8 },
+  // Bar kopi & dispenser air indoor dinding utara kiri
+  { minX: -4.15, maxX: -2.85, minZ: -8.1, maxZ: -7.05 },
   // Meja meeting & whiteboard kiri
   { minX: -9.3, maxX: -4.9, minZ: -5.4, maxZ: -2.7 },
   // Rak buku & mini server kiri

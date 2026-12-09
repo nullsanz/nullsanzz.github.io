@@ -10,7 +10,7 @@ import {
   computeWalkPath,
   detectZoneLocationName,
 } from './navigation';
-import type { Vec2 } from './navigation';
+import type { SeatTarget, Vec2 } from './navigation';
 import { StudioEnvironment } from './StudioEnvironment';
 import { ProceduralEnvMap, SkyDome } from './StudioPrimitives';
 import type { Lang, ZoneId } from '../data/portfolioData';
@@ -37,12 +37,15 @@ interface WorldCanvasProps {
   activeZone: ZoneId | null;
   fastTravelRequest: FastTravelRequest | null;
   cameraCommand: CameraCommand | null;
+  standUpNonce: number;
   analogRef: MutableRefObject<DpadVector>;
   onOpenZone: (zoneId: ZoneId) => void;
   onNearbyZoneChange: (zoneId: ZoneId | null) => void;
   onHoverZoneChange: (zoneId: ZoneId | null) => void;
   onWalkingToZoneChange: (zoneId: ZoneId | null) => void;
   onLocationChange: (label: string) => void;
+  onSittingChange: (seat: SeatTarget | null) => void;
+  onActionToast: (message: string) => void;
   onFirstInteraction?: () => void;
   onSceneReady?: () => void;
 }
@@ -93,12 +96,15 @@ function WorldController({
   activeZone,
   fastTravelRequest,
   cameraCommand,
+  standUpNonce,
   analogRef,
   onOpenZone,
   onNearbyZoneChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
   onLocationChange,
+  onSittingChange,
+  onActionToast,
   onFirstInteraction,
 }: WorldControllerProps) {
   const { camera, gl } = useThree();
@@ -150,10 +156,49 @@ function WorldController({
 
   const [isWalking, setIsWalking] = useState(false);
   const walkingStateRef = useRef(false);
+  const [isSitting, setIsSitting] = useState(false);
+  const activeSeatRef = useRef<SeatTarget | null>(null);
+  const pendingSeatRef = useRef<SeatTarget | null>(null);
   const [walkTarget, setWalkTarget] = useState<Vec2 | null>(null);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
   const [isIndoor, setIsIndoor] = useState(false);
   const lastIndoorRef = useRef(false);
+
+  const standUpCleanly = useCallback(() => {
+    const seat = activeSeatRef.current;
+    if (!seat) return;
+    posRef.current = { ...seat.approachAt };
+    activeSeatRef.current = null;
+    setIsSitting(false);
+    onSittingChange(null);
+  }, [onSittingChange]);
+
+  const sitDownNow = useCallback(
+    (seat: SeatTarget) => {
+      pathRef.current = [];
+      pendingSeatRef.current = null;
+      setPendingZone(null);
+      setWalkTarget(null);
+      activeSeatRef.current = seat;
+      posRef.current = { ...seat.seatAt };
+      yawRef.current = seat.yaw;
+      setIsSitting(true);
+      onSittingChange(seat);
+      onActionToast(
+        lang === 'id'
+          ? `Duduk santai di ${seat.label.id}`
+          : `Sitting on ${seat.label.en}`,
+      );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lang, onSittingChange, onActionToast],
+  );
+
+  useEffect(() => {
+    if (standUpNonce > 0) {
+      standUpCleanly();
+    }
+  }, [standUpNonce, standUpCleanly]);
 
   const canTriggerClick = useCallback((deltaPx: number) => {
     if (deltaPx > DRAG_THRESHOLD_PX) return false;
@@ -337,6 +382,8 @@ function WorldController({
   useEffect(() => {
     if (!fastTravelRequest) return;
     onFirstInteraction?.();
+    standUpCleanly();
+    pendingSeatRef.current = null;
     const { zoneId } = fastTravelRequest;
     const wp = ZONE_WAYPOINTS[zoneId];
     const dist = Math.hypot(wp.standAt.x - posRef.current.x, wp.standAt.z - posRef.current.z);
@@ -360,6 +407,8 @@ function WorldController({
     if (activeZoneRef.current) return;
     if (!canTriggerClick(deltaPx)) return;
     onFirstInteraction?.();
+    standUpCleanly();
+    pendingSeatRef.current = null;
     const route = computeWalkPath(posRef.current, target);
     pathRef.current = route;
     progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
@@ -367,8 +416,35 @@ function WorldController({
     setWalkTarget(route[route.length - 1] ?? target);
   };
 
+  const handleSitAt = useCallback(
+    (seat: SeatTarget) => {
+      if (activeZoneRef.current) return;
+      onFirstInteraction?.();
+      if (activeSeatRef.current?.id === seat.id) {
+        standUpCleanly();
+        return;
+      }
+      standUpCleanly();
+      setPendingZone(null);
+      const dist = Math.hypot(seat.approachAt.x - posRef.current.x, seat.approachAt.z - posRef.current.z);
+      if (dist < 0.8) {
+        sitDownNow(seat);
+        return;
+      }
+      const route = computeWalkPath(posRef.current, seat.approachAt);
+      pathRef.current = route;
+      pendingSeatRef.current = seat;
+      progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
+      setWalkTarget(route[route.length - 1] ?? seat.approachAt);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onFirstInteraction, sitDownNow, standUpCleanly],
+  );
+
   const handleStationSelect = (zoneId: ZoneId) => {
     onFirstInteraction?.();
+    standUpCleanly();
+    pendingSeatRef.current = null;
     const wp = ZONE_WAYPOINTS[zoneId];
     const dist = Math.hypot(wp.standAt.x - posRef.current.x, wp.standAt.z - posRef.current.z);
     if (dist < 1.25) {
@@ -401,6 +477,10 @@ function WorldController({
       if (keys.has('KeyD') || keys.has('ArrowRight')) inputX += 1;
 
       if (Math.abs(inputX) > 0.03 || Math.abs(inputZ) > 0.03) {
+        if (activeSeatRef.current) {
+          standUpCleanly();
+        }
+        pendingSeatRef.current = null;
         if (pathRef.current.length > 0) {
           pathRef.current = [];
           setPendingZone(null);
@@ -441,12 +521,16 @@ function WorldController({
           progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
           if (pathRef.current.length === 0) {
             setWalkTarget(null);
-            const pending = pendingZoneRef.current;
-            if (pending) {
-              const look = ZONE_WAYPOINTS[pending].lookAt;
-              yawRef.current = Math.atan2(look.x - posRef.current.x, look.z - posRef.current.z);
-              setPendingZone(null);
-              onOpenZone(pending);
+            if (pendingSeatRef.current) {
+              sitDownNow(pendingSeatRef.current);
+            } else {
+              const pending = pendingZoneRef.current;
+              if (pending) {
+                const look = ZONE_WAYPOINTS[pending].lookAt;
+                yawRef.current = Math.atan2(look.x - posRef.current.x, look.z - posRef.current.z);
+                setPendingZone(null);
+                onOpenZone(pending);
+              }
             }
           }
         } else {
@@ -500,7 +584,8 @@ function WorldController({
     setWalkingSafe(moved);
 
     if (playerGroupRef.current) {
-      playerGroupRef.current.position.set(posRef.current.x, 0, posRef.current.z);
+      const targetY = activeSeatRef.current ? activeSeatRef.current.seatY : 0;
+      playerGroupRef.current.position.set(posRef.current.x, targetY, posRef.current.z);
       playerGroupRef.current.rotation.y = yawRef.current;
     }
 
@@ -595,13 +680,15 @@ function WorldController({
         onSelectZone={handleStationSelect}
         onHoverZone={onHoverZoneChange}
         onGroundClick={handleGroundClick}
+        onSitAt={handleSitAt}
+        onActionToast={onActionToast}
       />
 
       {walkTarget && <WalkTargetMarker target={walkTarget} />}
 
       {/* Bespoke High-Craft 3D Hero Visitor Character */}
       <group ref={playerGroupRef} position={[posRef.current.x, 0, posRef.current.z]}>
-        <StudioCharacter variant="visitor" walking={isWalking} />
+        <StudioCharacter variant="visitor" walking={isWalking} sitting={isSitting} />
       </group>
     </>
   );
@@ -614,12 +701,15 @@ export function WorldCanvas({
   activeZone,
   fastTravelRequest,
   cameraCommand,
+  standUpNonce,
   analogRef,
   onOpenZone,
   onNearbyZoneChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
   onLocationChange,
+  onSittingChange,
+  onActionToast,
   onFirstInteraction,
   onSceneReady,
 }: WorldCanvasProps) {
@@ -667,12 +757,15 @@ export function WorldCanvas({
         activeZone={activeZone}
         fastTravelRequest={fastTravelRequest}
         cameraCommand={cameraCommand}
+        standUpNonce={standUpNonce}
         analogRef={analogRef}
         onOpenZone={onOpenZone}
         onNearbyZoneChange={onNearbyZoneChange}
         onHoverZoneChange={onHoverZoneChange}
         onWalkingToZoneChange={onWalkingToZoneChange}
         onLocationChange={onLocationChange}
+        onSittingChange={onSittingChange}
+        onActionToast={onActionToast}
         onFirstInteraction={onFirstInteraction}
       />
     </Canvas>

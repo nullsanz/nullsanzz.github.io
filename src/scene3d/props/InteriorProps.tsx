@@ -1,24 +1,63 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Lang } from '../../data/portfolioData';
+import type { SeatTarget } from '../navigation';
 import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
 import { PottedPlant, RoundedBox, SteamWisps } from '../StudioPrimitives';
+
+interface FurnitureInteractProps {
+  canTriggerClick: (deltaPx: number) => boolean;
+  onSitAt: (seat: SeatTarget) => void;
+  onActionToast: (message: string) => void;
+}
 
 function ErgonomicChair({
   position,
   rotationY = 0,
   seatColor = '#334155',
   pbr,
+  seatTarget,
+  canTriggerClick,
+  onSitAt,
 }: {
   position: [number, number, number];
   rotationY?: number;
   seatColor?: string;
   pbr: StudioPbrLibrary;
+  seatTarget?: SeatTarget;
+  canTriggerClick?: (deltaPx: number) => boolean;
+  onSitAt?: (seat: SeatTarget) => void;
 }) {
+  const [hovered, setHovered] = useState(false);
+
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (!seatTarget || !onSitAt) return;
+    e.stopPropagation();
+    if (canTriggerClick && !canTriggerClick(e.delta)) return;
+    onSitAt(seatTarget);
+  };
+
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={hovered ? 1.04 : 1}
+      onClick={handleClick}
+      onPointerOver={(e) => {
+        if (!seatTarget) return;
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        if (!seatTarget) return;
+        setHovered(false);
+        document.body.style.cursor = 'auto';
+      }}
+    >
       {([0, 1, 2, 3, 4] as const).map((idx) => {
         const ang = (idx * Math.PI * 2) / 5;
         return (
@@ -45,36 +84,37 @@ function ErgonomicChair({
       </mesh>
       <RoundedBox args={[0.52, 0.09, 0.5]} radius={0.035} position={[0, 0.43, 0]} castShadow>
         <meshStandardMaterial
-          color={seatColor}
-          map={pbr.leatherMatte.map}
-          bumpMap={pbr.leatherMatte.bumpMap}
-          bumpScale={0.01}
-          roughnessMap={pbr.leatherMatte.roughnessMap}
-          roughness={0.72}
+          color={hovered ? '#475569' : seatColor}
+          map={pbr.quiltedFabric.map}
+          bumpMap={pbr.quiltedFabric.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.quiltedFabric.roughnessMap}
+          roughness={0.76}
         />
       </RoundedBox>
       <RoundedBox args={[0.48, 0.48, 0.08]} radius={0.035} position={[0, 0.72, 0.22]} rotation={[-0.08, 0, 0]} castShadow>
         <meshStandardMaterial
-          color={seatColor}
-          map={pbr.leatherMatte.map}
-          bumpMap={pbr.leatherMatte.bumpMap}
-          bumpScale={0.01}
-          roughnessMap={pbr.leatherMatte.roughnessMap}
-          roughness={0.72}
+          color={hovered ? '#475569' : seatColor}
+          map={pbr.quiltedFabric.map}
+          bumpMap={pbr.quiltedFabric.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.quiltedFabric.roughnessMap}
+          roughness={0.76}
         />
       </RoundedBox>
       <RoundedBox args={[0.28, 0.14, 0.07]} radius={0.035} position={[0, 1.03, 0.25]} castShadow>
         <meshStandardMaterial
           color="#1e293b"
+          map={pbr.leatherMatte.map}
           bumpMap={pbr.leatherMatte.bumpMap}
-          bumpScale={0.01}
-          roughness={0.65}
+          bumpScale={0.014}
+          roughness={0.62}
         />
       </RoundedBox>
       {([-0.26, 0.26] as const).map((ax) => (
         <group key={ax} position={[ax, 0.56, 0.02]}>
           <RoundedBox args={[0.06, 0.04, 0.32]} radius={0.015} castShadow>
-            <meshStandardMaterial color="#1e293b" roughness={0.55} />
+            <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#1e293b" roughness={0.55} />
           </RoundedBox>
           <mesh position={[0, -0.07, 0]}>
             <cylinderGeometry args={[0.02, 0.02, 0.14, 8]} />
@@ -86,16 +126,23 @@ function ErgonomicChair({
   );
 }
 
+const RGB_COLORS = ['#4ECDC4', '#FF6B6B', '#FFE66D', '#C4B5FD'] as const;
+
 export function DeveloperDeskCluster({
   lang,
   nightMode,
   pbr,
+  canTriggerClick,
+  onSitAt,
+  onActionToast,
 }: {
   lang: Lang;
   nightMode: boolean;
   pbr: StudioPbrLibrary;
-}) {
+} & FurnitureInteractProps) {
   const fanRef = useRef<THREE.Mesh>(null);
+  const [rgbIdx, setRgbIdx] = useState(0);
+  const rgbColor = RGB_COLORS[rgbIdx];
   const screenTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#0f172a';
@@ -110,7 +157,7 @@ export function DeveloperDeskCluster({
       });
       ctx.fillStyle = '#94a3b8';
       ctx.font = '700 24px JetBrains Mono, monospace';
-      ctx.fillText('nullsanz-workspace — 8 Flagship Systems', 148, 37);
+      ctx.fillText('null.cloud-workspace — 8 Flagship Systems', 148, 37);
 
       ctx.fillStyle = '#141d31';
       ctx.fillRect(0, 58, 220, h - 58);
@@ -216,12 +263,14 @@ export function DeveloperDeskCluster({
         )),
       )}
 
-      {/* Woven Acoustic Teal Divider */}
+      {/* Woven Acoustic Teal Divider with Quilted Fabric PBR */}
       <RoundedBox args={[4.28, 0.36, 0.065]} radius={0.025} position={[0, 1.03, 0]} castShadow>
         <meshStandardMaterial
           color="#4ECDC4"
-          bumpMap={pbr.cottonKnit.bumpMap}
-          bumpScale={0.014}
+          map={pbr.quiltedFabric.map}
+          bumpMap={pbr.quiltedFabric.bumpMap}
+          bumpScale={0.016}
+          roughnessMap={pbr.quiltedFabric.roughnessMap}
           roughness={0.85}
         />
       </RoundedBox>
@@ -232,11 +281,26 @@ export function DeveloperDeskCluster({
       {renderMonitorSetup(-1.2, -0.25, Math.PI)}
       {renderMonitorSetup(1.2, -0.25, Math.PI)}
 
-      {/* Tempered-Glass PC Tower */}
-      <group position={[2.0, 0.85, 0.2]}>
+      {/* Interactive Tempered-Glass PC Tower (Click to cycle RGB fan mode!) */}
+      <group
+        position={[2.0, 0.85, 0.2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          const next = (rgbIdx + 1) % RGB_COLORS.length;
+          setRgbIdx(next);
+          onActionToast(
+            lang === 'id'
+              ? `PC Tower RGB: Mode #${next + 1} aktif!`
+              : `PC Tower RGB: Mode #${next + 1} active!`,
+          );
+        }}
+      >
         <RoundedBox args={[0.26, 0.48, 0.46]} radius={0.025} position={[0, 0.24, 0]} castShadow>
           <meshStandardMaterial
-            map={pbr.brushedMetal.map}
+            map={pbr.darkSlateGrain.map}
+            bumpMap={pbr.darkSlateGrain.bumpMap}
+            bumpScale={0.014}
             color="#1e293b"
             roughness={0.38}
             metalness={0.48}
@@ -244,16 +308,27 @@ export function DeveloperDeskCluster({
         </RoundedBox>
         <mesh position={[-0.132, 0.24, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <planeGeometry args={[0.38, 0.38]} />
-          <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.08} clearcoat={0.9} />
+          <meshPhysicalMaterial color={rgbColor} transparent opacity={0.3} roughness={0.08} clearcoat={0.9} />
         </mesh>
         <mesh ref={fanRef} position={[0, 0.24, 0.232]}>
           <torusGeometry args={[0.08, 0.015, 8, 16]} />
-          <meshStandardMaterial color="#4ECDC4" emissive="#4ECDC4" emissiveIntensity={0.85} />
+          <meshStandardMaterial color={rgbColor} emissive={rgbColor} emissiveIntensity={1.1} />
         </mesh>
       </group>
 
-      {/* Ceramic Desk Coffee Cup */}
-      <group position={[-1.92, 0.92, 0.56]}>
+      {/* Interactive Ceramic Desk Coffee Cup */}
+      <group
+        position={[-1.92, 0.92, 0.56]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          onActionToast(
+            lang === 'id'
+              ? 'Menyeruput kopi panas developer — semangat ngoding!'
+              : 'Sipping warm developer coffee — ready to ship!',
+          );
+        }}
+      >
         <mesh castShadow>
           <cylinderGeometry args={[0.048, 0.04, 0.11, 12]} />
           <meshStandardMaterial map={pbr.terracottaClay.map} color="#FFE66D" roughness={0.35} />
@@ -261,16 +336,48 @@ export function DeveloperDeskCluster({
         <SteamWisps position={[0, 0.08, 0]} />
       </group>
 
-      <ErgonomicChair position={[-1.3, 0, 1.18]} pbr={pbr} />
-      <ErgonomicChair position={[0, 0, 1.18]} seatColor="#1e293b" pbr={pbr} />
-      <ErgonomicChair position={[1.3, 0, 1.18]} pbr={pbr} />
+      {/* 3 Clickable Ergonomic Chairs (Sit directly facing monitors!) */}
+      {(
+        [
+          { id: 'dev-chair-left', x: -1.3, color: '#334155', nameId: 'Kursi Kerja Kiri', nameEn: 'Left Dev Chair' },
+          { id: 'dev-chair-mid', x: 0, color: '#1e293b', nameId: 'Kursi Kerja Utama', nameEn: 'Main Dev Chair' },
+          { id: 'dev-chair-right', x: 1.3, color: '#334155', nameId: 'Kursi Kerja Kanan', nameEn: 'Right Dev Chair' },
+        ] as const
+      ).map((ch) => (
+        <ErgonomicChair
+          key={ch.id}
+          position={[ch.x, 0, 1.18]}
+          seatColor={ch.color}
+          pbr={pbr}
+          canTriggerClick={canTriggerClick}
+          onSitAt={onSitAt}
+          seatTarget={{
+            id: ch.id,
+            label: { id: ch.nameId, en: ch.nameEn },
+            seatAt: { x: ch.x, z: -3.8 + 1.18 },
+            seatY: 0.14,
+            approachAt: { x: ch.x, z: -1.78 },
+            yaw: Math.PI,
+          }}
+        />
+      ))}
 
       {nightMode && <pointLight position={[0, 2.2, 0.3]} color="#bae6fd" intensity={2.4} distance={7.5} />}
     </group>
   );
 }
 
-export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrary }) {
+export function MeetingStation({
+  lang,
+  pbr,
+  canTriggerClick,
+  onSitAt,
+}: {
+  lang: Lang;
+  pbr: StudioPbrLibrary;
+  canTriggerClick: (deltaPx: number) => boolean;
+  onSitAt: (seat: SeatTarget) => void;
+}) {
   const boardTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#FFFDF7';
@@ -308,6 +415,17 @@ export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrar
 
   return (
     <group position={[-7.1, 0, -4.0]}>
+      {/* Woven Rug under Round Meeting Table */}
+      <mesh position={[0.4, 0.056, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[1.95, 32]} />
+        <meshStandardMaterial
+          map={pbr.rug.map}
+          bumpMap={pbr.rug.bumpMap}
+          bumpScale={0.018}
+          color="#f8e8d4"
+          roughness={0.92}
+        />
+      </mesh>
       {/* Round PBR Oak Table */}
       <mesh position={[0.4, 0.76, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.08, 1.06, 0.085, 32]} />
@@ -335,15 +453,37 @@ export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrar
         <meshStandardMaterial color="#FFE66D" roughness={0.6} />
       </RoundedBox>
 
-      {/* Fabric-Textured Meeting Stools */}
+      {/* Clickable Fabric-Textured Meeting Stools (Sit around the strategy table!) */}
       {(
         [
-          [1.62, 0.25, '#4ECDC4'],
-          [0.4, 1.28, '#FF6B6B'],
-          [0.4, -1.28, '#FFE66D'],
+          { id: 'stool-east', sx: 1.62, sz: 0.25, col: '#4ECDC4', yaw: -Math.PI / 2, apX: -4.4, apZ: -3.75 },
+          { id: 'stool-south', sx: 0.4, sz: 1.28, col: '#FF6B6B', yaw: Math.PI, apX: -6.25, apZ: -2.15 },
+          { id: 'stool-north', sx: 0.4, sz: -1.28, col: '#FFE66D', yaw: 0, apX: -6.7, apZ: -5.95 },
         ] as const
-      ).map(([sx, sz, col], i) => (
-        <group key={i} position={[sx, 0, sz]}>
+      ).map((st) => (
+        <group
+          key={st.id}
+          position={[st.sx, 0, st.sz]}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!canTriggerClick(e.delta)) return;
+            onSitAt({
+              id: st.id,
+              label: { id: 'Kursi Diskusi', en: 'Meeting Stool' },
+              seatAt: { x: -7.1 + st.sx, z: -4.0 + st.sz },
+              seatY: 0.16,
+              approachAt: { x: st.apX, z: st.apZ },
+              yaw: st.yaw,
+            });
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
           <mesh position={[0, 0.24, 0]} castShadow>
             <cylinderGeometry args={[0.05, 0.18, 0.48, 12]} />
             <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.45} roughness={0.42} />
@@ -351,9 +491,10 @@ export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrar
           <mesh position={[0, 0.5, 0]} castShadow>
             <cylinderGeometry args={[0.25, 0.24, 0.1, 20]} />
             <meshStandardMaterial
-              color={col}
-              bumpMap={pbr.cottonKnit.bumpMap}
-              bumpScale={0.014}
+              color={st.col}
+              map={pbr.quiltedFabric.map}
+              bumpMap={pbr.quiltedFabric.bumpMap}
+              bumpScale={0.016}
               roughness={0.82}
             />
           </mesh>
@@ -397,27 +538,59 @@ export function MeetingStation({ lang, pbr }: { lang: Lang; pbr: StudioPbrLibrar
 }
 
 export function ServerSkillsCorner({
+  lang,
   nightMode,
   pbr,
+  canTriggerClick,
+  onActionToast,
 }: {
+  lang: Lang;
   nightMode: boolean;
   pbr: StudioPbrLibrary;
+  canTriggerClick: (deltaPx: number) => boolean;
+  onActionToast: (message: string) => void;
 }) {
   const ledRefs = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
+  const [turbo, setTurbo] = useState(false);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
+    const speed = turbo ? 11.5 : 3.2;
     ledRefs.current.forEach((mat, idx) => {
       if (!mat) return;
-      const pulse = 0.55 + 0.45 * Math.sin(t * 3.2 + idx * 1.1);
-      mat.emissiveIntensity = (nightMode ? 1.15 : 0.7) * pulse;
+      const pulse = 0.55 + 0.45 * Math.sin(t * speed + idx * 1.1);
+      mat.emissiveIntensity = (turbo ? 1.85 : nightMode ? 1.15 : 0.7) * pulse;
     });
   });
 
   return (
     <group position={[-8.3, 0, -0.4]}>
-      {/* Perforated-Mesh Server Rack Cabinet */}
-      <group position={[0, 0, -0.58]}>
+      {/* Interactive Perforated-Mesh Server Rack Cabinet (Click to toggle Turbo Boost!) */}
+      <group
+        position={[0, 0, -0.58]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          const next = !turbo;
+          setTurbo(next);
+          onActionToast(
+            lang === 'id'
+              ? next
+                ? 'Server Cluster: Turbo Boost Aktif (99.99% Uptime)!'
+                : 'Server Cluster: Mode Normal Hemat Daya.'
+              : next
+                ? 'Server Cluster: Turbo Boost Active (99.99% Uptime)!'
+                : 'Server Cluster: Eco Standard Mode.',
+          );
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
         <RoundedBox args={[1.05, 2.12, 0.88]} radius={0.04} position={[0, 1.06, 0]} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.serverGrille.map}
@@ -509,36 +682,78 @@ export function MediaLounge({
   lang,
   nightMode,
   pbr,
+  canTriggerClick,
+  onSitAt,
+  onActionToast,
 }: {
   lang: Lang;
   nightMode: boolean;
   pbr: StudioPbrLibrary;
-}) {
+} & FurnitureInteractProps) {
+  const [tvChannel, setTvChannel] = useState(0);
+  const [arcadeScore, setArcadeScore] = useState(1200);
+
   const tvTex = useProceduralTexture(
     (ctx, w, h) => {
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#FF6B6B';
-      ctx.fillRect(32, 32, w - 64, 108);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 58px Nunito, sans-serif';
-      ctx.fillText('MEDIA & CREATIVE VAULT', 64, 104);
+      if (tvChannel === 0) {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#FF6B6B';
+        ctx.fillRect(32, 32, w - 64, 108);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 58px Nunito, sans-serif';
+        ctx.fillText('MEDIA & CREATIVE VAULT', 64, 104);
 
-      ctx.fillStyle = '#FFE66D';
-      ctx.font = '900 72px Nunito, sans-serif';
-      ctx.fillText('43 PRODUCED WORKS', 64, 236);
+        ctx.fillStyle = '#FFE66D';
+        ctx.font = '900 72px Nunito, sans-serif';
+        ctx.fillText('43 PRODUCED WORKS', 64, 236);
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '700 40px Nunito, sans-serif';
-      ctx.fillText('• 16 Videos & Vertical Reels (HD)', 64, 322);
-      ctx.fillText('• 15 Graphic Designs & Posters', 64, 384);
-      ctx.fillText(
-        lang === 'id' ? '• 12 Fotografi Event (Klik TV)' : '• 12 Event Photos (Click TV)',
-        64,
-        446,
-      );
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 40px Nunito, sans-serif';
+        ctx.fillText('• 16 Videos & Vertical Reels (HD)', 64, 322);
+        ctx.fillText('• 15 Graphic Designs & Posters', 64, 384);
+        ctx.fillText(
+          lang === 'id' ? '• Klik TV untuk Ganti Channel' : '• Click TV to Switch Channel',
+          64,
+          446,
+        );
+      } else if (tvChannel === 1) {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#0f172a');
+        g.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#4ECDC4';
+        ctx.fillRect(42, 42, 220, 48);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 28px JetBrains Mono, monospace';
+        ctx.fillText('CH 02 • LIVE', 56, 76);
+        ctx.fillStyle = '#FFE66D';
+        ctx.font = '900 76px Nunito, sans-serif';
+        ctx.fillText('null.cloud SHOWREEL', 48, 220);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 38px Nunito, sans-serif';
+        ctx.fillText('3D Motion • HDR 60FPS • Fullstack AI', 48, 300);
+        // Cinema timeline bar
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(48, 388, w - 96, 26);
+        ctx.fillStyle = '#FF6B6B';
+        ctx.fillRect(48, 388, (w - 96) * 0.64, 26);
+      } else {
+        // Channel 3: Cozy Lo-Fi Studio Visualizer
+        ctx.fillStyle = '#1f1635';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#C4B5FD';
+        ctx.font = '900 54px Nunito, sans-serif';
+        ctx.fillText('CH 03 • LO-FI STUDIO BEATS', 48, 96);
+        const bars = [140, 220, 180, 290, 250, 190, 310, 230, 170, 260, 210, 150];
+        bars.forEach((bh, i) => {
+          ctx.fillStyle = i % 2 === 0 ? '#4ECDC4' : '#FFE66D';
+          ctx.fillRect(58 + i * 76, 440 - bh, 52, bh);
+        });
+      }
     },
-    [lang],
+    [lang, tvChannel],
     1024,
     512,
   );
@@ -556,13 +771,16 @@ export function MediaLounge({
         ctx.fillRect(45 + i * 34, 92, 22, 22);
       }
       ctx.fillStyle = '#FF6B6B';
-      ctx.fillRect(108, 178, 40, 18);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 24px JetBrains Mono, monospace';
+      ctx.fillRect(108, 162, 40, 18);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = '900 22px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('INSERT COIN', w / 2, 236);
+      ctx.fillText(`SCORE ${arcadeScore}`, w / 2, 212);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 16px JetBrains Mono, monospace';
+      ctx.fillText('CLICK TO PLAY!', w / 2, 240);
     },
-    [],
+    [arcadeScore],
     256,
     256,
   );
@@ -598,46 +816,78 @@ export function MediaLounge({
         />
       </RoundedBox>
 
-      {/* Woven Fabric Sofa + Throw Pillows */}
+      {/* Clickable Quilted Plush Cinema Sofa (Sit facing the OLED TV!) */}
       <group position={[-1.45, 0, 0.15]}>
         <RoundedBox args={[0.96, 0.34, 2.26]} radius={0.08} position={[0, 0.24, 0]} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.sofa.map}
             bumpMap={pbr.sofa.bumpMap}
-            bumpScale={0.015}
+            bumpScale={0.018}
             roughnessMap={pbr.sofa.roughnessMap}
             roughness={0.86}
           />
         </RoundedBox>
-        {([-0.5, 0.5] as const).map((cz) => (
-          <RoundedBox key={cz} args={[0.74, 0.16, 0.94]} radius={0.06} position={[0.08, 0.44, cz]} castShadow>
-            <meshStandardMaterial
-              map={pbr.sofa.map}
-              bumpMap={pbr.sofa.bumpMap}
-              bumpScale={0.015}
-              roughness={0.84}
-            />
-          </RoundedBox>
+        {(
+          [
+            { id: 'sofa-north', cz: -0.5, labelId: 'Sofa Cinema Kiri', labelEn: 'Left Cinema Sofa' },
+            { id: 'sofa-south', cz: 0.5, labelId: 'Sofa Cinema Kanan', labelEn: 'Right Cinema Sofa' },
+          ] as const
+        ).map((s) => (
+          <group
+            key={s.id}
+            position={[0.08, 0.44, s.cz]}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!canTriggerClick(e.delta)) return;
+              onSitAt({
+                id: s.id,
+                label: { id: s.labelId, en: s.labelEn },
+                seatAt: { x: 7.4 - 1.45 + 0.12, z: -0.8 + 0.15 + s.cz },
+                seatY: 0.14,
+                approachAt: { x: 4.55, z: -0.8 + 0.15 + s.cz },
+                yaw: Math.PI / 2,
+              });
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              document.body.style.cursor = 'auto';
+            }}
+          >
+            <RoundedBox args={[0.74, 0.16, 0.94]} radius={0.06} castShadow>
+              <meshStandardMaterial
+                color="#f28b9c"
+                map={pbr.quiltedFabric.map}
+                bumpMap={pbr.quiltedFabric.bumpMap}
+                bumpScale={0.018}
+                roughnessMap={pbr.quiltedFabric.roughnessMap}
+                roughness={0.84}
+              />
+            </RoundedBox>
+          </group>
         ))}
         <RoundedBox args={[0.26, 0.58, 2.24]} radius={0.08} position={[-0.36, 0.68, 0]} castShadow>
           <meshStandardMaterial
             color="#d86477"
-            bumpMap={pbr.sofa.bumpMap}
-            bumpScale={0.014}
+            map={pbr.quiltedFabric.map}
+            bumpMap={pbr.quiltedFabric.bumpMap}
+            bumpScale={0.018}
             roughness={0.86}
           />
         </RoundedBox>
         <RoundedBox args={[0.96, 0.44, 0.22]} radius={0.07} position={[0, 0.52, -1.04]} castShadow>
-          <meshStandardMaterial color="#d86477" bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
+          <meshStandardMaterial color="#d86477" map={pbr.sofa.map} bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
         </RoundedBox>
         <RoundedBox args={[0.96, 0.44, 0.22]} radius={0.07} position={[0, 0.52, 1.04]} castShadow>
-          <meshStandardMaterial color="#d86477" bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
+          <meshStandardMaterial color="#d86477" map={pbr.sofa.map} bumpMap={pbr.sofa.bumpMap} roughness={0.86} />
         </RoundedBox>
         <RoundedBox args={[0.16, 0.28, 0.3]} radius={0.06} position={[-0.12, 0.64, -0.74]} rotation={[0.15, 0.3, -0.18]} castShadow>
-          <meshStandardMaterial color="#FFE66D" bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.014} roughness={0.82} />
+          <meshStandardMaterial color="#FFE66D" map={pbr.wovenRattan.map} bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.016} roughness={0.82} />
         </RoundedBox>
         <RoundedBox args={[0.16, 0.28, 0.3]} radius={0.06} position={[-0.12, 0.64, 0.74]} rotation={[-0.15, -0.25, -0.18]} castShadow>
-          <meshStandardMaterial color="#4ECDC4" bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.014} roughness={0.82} />
+          <meshStandardMaterial color="#4ECDC4" map={pbr.wovenRattan.map} bumpMap={pbr.cottonKnit.bumpMap} bumpScale={0.016} roughness={0.82} />
         </RoundedBox>
       </group>
 
@@ -671,10 +921,17 @@ export function MediaLounge({
         </group>
       </group>
 
-      {/* Media Console + Studio OLED TV */}
+      {/* Media Console + Interactive Studio OLED TV (Click screen to switch live channels!) */}
       <group position={[1.22, 0, 0.12]}>
         <RoundedBox args={[0.68, 0.64, 2.34]} radius={0.035} position={[0, 0.32, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.46} metalness={0.22} />
+          <meshStandardMaterial
+            map={pbr.darkSlateGrain.map}
+            bumpMap={pbr.darkSlateGrain.bumpMap}
+            bumpScale={0.012}
+            color="#1e293b"
+            roughness={0.46}
+            metalness={0.22}
+          />
         </RoundedBox>
         <RoundedBox args={[0.04, 0.42, 2.08]} radius={0.01} position={[-0.33, 0.32, 0]}>
           <meshStandardMaterial
@@ -687,36 +944,71 @@ export function MediaLounge({
           <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} />
         </RoundedBox>
         <RoundedBox args={[0.09, 1.2, 2.12]} radius={0.025} position={[0.06, 1.38, 0]} castShadow>
-          <meshStandardMaterial color="#0f172a" roughness={0.28} metalness={0.28} />
+          <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#0f172a" roughness={0.28} metalness={0.28} />
         </RoundedBox>
-        <mesh position={[0.01, 1.38, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh
+          position={[0.01, 1.38, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!canTriggerClick(e.delta)) return;
+            const nextCh = (tvChannel + 1) % 3;
+            setTvChannel(nextCh);
+            const names = ['Media & Creative Vault', 'null.cloud Showreel Live', 'Lo-Fi Studio Beats'];
+            onActionToast(
+              lang === 'id'
+                ? `TV Cinema Ch 0${nextCh + 1}: ${names[nextCh]}`
+                : `Cinema TV Ch 0${nextCh + 1}: ${names[nextCh]}`,
+            );
+          }}
+        >
           <planeGeometry args={[1.98, 1.06]} />
           <meshStandardMaterial
             map={tvTex}
-            emissive="#be123c"
-            emissiveIntensity={nightMode ? 0.45 : 0.18}
+            emissive={tvChannel === 0 ? '#be123c' : tvChannel === 1 ? '#0ea5e9' : '#7c3aed'}
+            emissiveIntensity={nightMode ? 0.48 : 0.22}
           />
         </mesh>
       </group>
 
-      {/* Sloped Retro Arcade Cabinet */}
-      <group position={[0.48, 0, -1.52]}>
+      {/* Interactive Sloped Retro Arcade Cabinet (Click to play & increase score!) */}
+      <group
+        position={[0.48, 0, -1.52]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          const nextScore = arcadeScore + 100;
+          setArcadeScore(nextScore);
+          onActionToast(
+            lang === 'id'
+              ? `Mesin Arcade: +100 Poin! Total Skor ${nextScore}`
+              : `Retro Arcade: +100 Pts! High Score ${nextScore}`,
+          );
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
         <RoundedBox args={[0.78, 0.94, 0.68]} radius={0.03} position={[0, 0.47, 0]} castShadow>
-          <meshStandardMaterial map={pbr.carMetallic.map} color="#2563eb" roughness={0.4} metalness={0.18} />
+          <meshStandardMaterial map={pbr.carMetallic.map} bumpMap={pbr.darkSlateGrain.bumpMap} color="#2563eb" roughness={0.4} metalness={0.22} />
         </RoundedBox>
         <RoundedBox args={[0.78, 0.88, 0.56]} radius={0.03} position={[0, 1.36, -0.06]} castShadow>
-          <meshStandardMaterial map={pbr.carMetallic.map} color="#1d4ed8" roughness={0.4} metalness={0.18} />
+          <meshStandardMaterial map={pbr.carMetallic.map} bumpMap={pbr.darkSlateGrain.bumpMap} color="#1d4ed8" roughness={0.4} metalness={0.22} />
         </RoundedBox>
         <mesh position={[0, 1.66, 0.225]}>
           <planeGeometry args={[0.68, 0.2]} />
-          <meshStandardMaterial map={marqueeTex} emissive="#fde047" emissiveIntensity={0.45} />
+          <meshStandardMaterial map={marqueeTex} emissive="#fde047" emissiveIntensity={0.48} />
         </mesh>
         <mesh position={[0, 1.24, 0.23]} rotation={[-0.22, 0, 0]}>
           <planeGeometry args={[0.62, 0.52]} />
-          <meshStandardMaterial map={arcadeTex} emissive="#0ea5e9" emissiveIntensity={0.35} />
+          <meshStandardMaterial map={arcadeTex} emissive="#0ea5e9" emissiveIntensity={0.4} />
         </mesh>
         <RoundedBox args={[0.76, 0.1, 0.34]} radius={0.02} position={[0, 0.93, 0.26]} rotation={[0.12, 0, 0]} castShadow>
-          <meshStandardMaterial color="#18181b" roughness={0.45} />
+          <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#18181b" roughness={0.45} />
         </RoundedBox>
         <mesh position={[-0.18, 1.01, 0.3]}>
           <cylinderGeometry args={[0.012, 0.012, 0.09, 8]} />
@@ -881,12 +1173,18 @@ export function CertificatesWall({
 }
 
 export function TerminalStation({
+  lang,
   nightMode,
   pbr,
+  canTriggerClick,
+  onSitAt,
+  onActionToast,
 }: {
+  lang: Lang;
   nightMode: boolean;
   pbr: StudioPbrLibrary;
-}) {
+} & FurnitureInteractProps) {
+  const [lampOn, setLampOn] = useState(true);
   const bashTex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#09090b';
@@ -927,12 +1225,14 @@ export function TerminalStation({
 
   return (
     <group position={[8.6, 0, -5.5]}>
-      {/* Dark Matte Developer Desk */}
+      {/* Dark Slate Grain Developer Desk */}
       <RoundedBox args={[1.68, 0.1, 2.26]} radius={0.04} position={[0, 0.78, 0]} castShadow receiveShadow>
         <meshStandardMaterial
-          color="#334155"
-          bumpMap={pbr.leatherMatte.bumpMap}
-          bumpScale={0.008}
+          map={pbr.darkSlateGrain.map}
+          bumpMap={pbr.darkSlateGrain.bumpMap}
+          bumpScale={0.015}
+          roughnessMap={pbr.darkSlateGrain.roughnessMap}
+          color="#38465c"
           roughness={0.48}
         />
       </RoundedBox>
@@ -980,8 +1280,32 @@ export function TerminalStation({
         <meshStandardMaterial color="#4ECDC4" roughness={0.38} />
       </RoundedBox>
 
-      {/* Brushed Metal Articulated Architect Desk Lamp */}
-      <group position={[0.18, 0.83, -0.92]}>
+      {/* Interactive Brushed Metal Articulated Architect Desk Lamp (Click to Toggle!) */}
+      <group
+        position={[0.18, 0.83, -0.92]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          const next = !lampOn;
+          setLampOn(next);
+          onActionToast(
+            lang === 'id'
+              ? next
+                ? 'Lampu Meja Terminal: Dinyalakan!'
+                : 'Lampu Meja Terminal: Dimatikan.'
+              : next
+                ? 'Terminal Desk Lamp: Turned ON!'
+                : 'Terminal Desk Lamp: Turned OFF.',
+          );
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
         <mesh position={[0, 0.02, 0]} castShadow>
           <cylinderGeometry args={[0.12, 0.14, 0.04, 14]} />
           <meshStandardMaterial map={pbr.brushedMetal.map} color="#18181b" metalness={0.5} roughness={0.4} />
@@ -995,13 +1319,29 @@ export function TerminalStation({
           <meshStandardMaterial
             color="#FFE66D"
             emissive="#fde047"
-            emissiveIntensity={nightMode ? 0.8 : 0.15}
+            emissiveIntensity={lampOn ? (nightMode ? 1.35 : 0.65) : 0.02}
             roughness={0.35}
           />
         </mesh>
+        {lampOn && <pointLight position={[-0.32, 0.42, 0]} color="#fef08a" intensity={nightMode ? 2.8 : 1.1} distance={4.5} />}
       </group>
 
-      <ErgonomicChair position={[-1.08, 0, -0.08]} rotationY={-Math.PI / 2} seatColor="#0f172a" pbr={pbr} />
+      <ErgonomicChair
+        position={[-1.08, 0, -0.08]}
+        rotationY={-Math.PI / 2}
+        seatColor="#0f172a"
+        pbr={pbr}
+        canTriggerClick={canTriggerClick}
+        onSitAt={onSitAt}
+        seatTarget={{
+          id: 'chair-terminal',
+          label: { id: 'Kursi Terminal', en: 'Terminal Chair' },
+          seatAt: { x: 8.6 - 1.08, z: -5.5 - 0.08 },
+          seatY: 0.14,
+          approachAt: { x: 6.4, z: -5.58 },
+          yaw: Math.PI / 2,
+        }}
+      />
 
       {nightMode && <pointLight position={[-0.5, 1.55, -0.3]} color="#4ade80" intensity={2.0} distance={5} />}
     </group>

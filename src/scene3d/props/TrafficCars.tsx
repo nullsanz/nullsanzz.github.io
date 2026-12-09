@@ -20,60 +20,65 @@ interface VehicleSpec {
 const VEHICLES: VehicleSpec[] = [
   {
     id: 'red-hatch',
-    laneZ: 7.35,
+    laneZ: 7.25,
     dir: -1,
-    startX: 7.5,
-    baseSpeed: 3.8,
+    startX: 8,
+    baseSpeed: 3.7,
     bodyColor: '#ef6c6c',
     cabinColor: '#fca5a5',
     variant: 'hatchback',
   },
   {
     id: 'mint-compact',
-    laneZ: 7.35,
+    laneZ: 7.25,
     dir: -1,
-    startX: -34,
-    baseSpeed: 3.8,
+    startX: -74,
+    baseSpeed: 3.7,
     bodyColor: '#4ECDC4',
     cabinColor: '#a7f3d0',
     variant: 'hatchback',
   },
   {
     id: 'blue-van',
-    laneZ: 9.45,
+    laneZ: 9.65,
     dir: 1,
-    startX: -12,
-    baseSpeed: 3.4,
+    startX: -14,
+    baseSpeed: 3.3,
     bodyColor: '#60a5fa',
     cabinColor: '#bfdbfe',
     variant: 'van',
   },
   {
     id: 'gold-hatch',
-    laneZ: 9.45,
+    laneZ: 9.65,
     dir: 1,
-    startX: 30,
-    baseSpeed: 3.4,
+    startX: 68,
+    baseSpeed: 3.3,
     bodyColor: '#eab308',
     cabinColor: '#fef08a',
     variant: 'hatchback',
   },
 ];
 
-const ROAD_LIMIT_X = 46;
+// Beyond fog far plane (76m) so vehicles emerge/vanish smoothly in fog — never popping in view
+const ROAD_LIMIT_X = 82;
 const WHEEL_RADIUS = 0.24;
+const MIN_FOLLOW_STOP = 4.9;
+const MIN_FOLLOW_SLOW = 8.4;
 
 function AnimatedVehicle({
   spec,
   pbr,
   nightMode,
   playerPosRef,
+  lanePositionsRef,
   index,
 }: {
   spec: VehicleSpec;
   pbr: StudioPbrLibrary;
   nightMode: boolean;
   playerPosRef: MutableRefObject<Vec2>;
+  lanePositionsRef: MutableRefObject<number[]>;
   index: number;
 }) {
   const rootRef = useRef<THREE.Group>(null);
@@ -92,22 +97,59 @@ function AnimatedVehicle({
     // Polite yield before zebra cross only when visitor steps right up to the street curb
     const visitorAtCrosswalk = p.z > 5.65 && Math.abs(p.x) < 2.1;
     const approachingCrosswalk =
-      spec.dir === -1 && visitorAtCrosswalk && xRef.current > 1.7 && xRef.current < 5.6;
+      spec.dir === -1 && visitorAtCrosswalk && xRef.current > 1.8 && xRef.current < 5.8;
 
-    const targetSpeed = approachingCrosswalk ? 0 : spec.baseSpeed;
+    // Same-lane anti-collision following distance check so cars NEVER clip through each other
+    let nearestAheadGap = Infinity;
+    for (let j = 0; j < VEHICLES.length; j++) {
+      if (j === index) continue;
+      const other = VEHICLES[j];
+      if (other.dir !== spec.dir || Math.abs(other.laneZ - spec.laneZ) > 0.5) continue;
+      const otherX = lanePositionsRef.current[j];
+      const forwardDelta = spec.dir === -1 ? xRef.current - otherX : otherX - xRef.current;
+      if (forwardDelta > 0 && forwardDelta < nearestAheadGap) {
+        nearestAheadGap = forwardDelta;
+      }
+    }
+
+    let targetSpeed = approachingCrosswalk ? 0 : spec.baseSpeed;
+    let brakingForCar = false;
+    if (nearestAheadGap < MIN_FOLLOW_STOP) {
+      targetSpeed = 0;
+      brakingForCar = true;
+    } else if (nearestAheadGap < MIN_FOLLOW_SLOW) {
+      const ratio = (nearestAheadGap - MIN_FOLLOW_STOP) / (MIN_FOLLOW_SLOW - MIN_FOLLOW_STOP);
+      targetSpeed = Math.min(targetSpeed, spec.baseSpeed * ratio);
+      brakingForCar = true;
+    }
+
     currentSpeedRef.current = THREE.MathUtils.lerp(
       currentSpeedRef.current,
       targetSpeed,
-      Math.min(1, dt * 4.5),
+      Math.min(1, dt * 5.2),
     );
 
     const step = currentSpeedRef.current * dt;
     xRef.current += spec.dir * step;
     if (spec.dir === -1 && xRef.current < -ROAD_LIMIT_X) {
-      xRef.current = ROAD_LIMIT_X;
+      // Only wrap back once spawn slot at +ROAD_LIMIT_X is safely clear
+      const spawnBlocked = VEHICLES.some(
+        (other, j) =>
+          j !== index &&
+          other.dir === spec.dir &&
+          Math.abs(lanePositionsRef.current[j] - ROAD_LIMIT_X) < 12,
+      );
+      if (!spawnBlocked) xRef.current = ROAD_LIMIT_X;
     } else if (spec.dir === 1 && xRef.current > ROAD_LIMIT_X) {
-      xRef.current = -ROAD_LIMIT_X;
+      const spawnBlocked = VEHICLES.some(
+        (other, j) =>
+          j !== index &&
+          other.dir === spec.dir &&
+          Math.abs(lanePositionsRef.current[j] - -ROAD_LIMIT_X) < 12,
+      );
+      if (!spawnBlocked) xRef.current = -ROAD_LIMIT_X;
     }
+    lanePositionsRef.current[index] = xRef.current;
 
     // Rotate wheels accurately from linear distance (front of vehicle faces local -X)
     wheelAngleRef.current += step / WHEEL_RADIUS;
@@ -126,11 +168,8 @@ function AnimatedVehicle({
       bodyRef.current.position.y = bob;
     }
     if (brakeMatRef.current) {
-      brakeMatRef.current.emissiveIntensity = approachingCrosswalk
-        ? 2.2
-        : nightMode
-          ? 1.15
-          : 0.35;
+      brakeMatRef.current.emissiveIntensity =
+        approachingCrosswalk || brakingForCar ? 2.2 : nightMode ? 1.15 : 0.35;
     }
   });
 
@@ -284,6 +323,8 @@ export function TrafficCars({
   nightMode: boolean;
   playerPosRef: MutableRefObject<Vec2>;
 }) {
+  const lanePositionsRef = useRef<number[]>(VEHICLES.map((v) => v.startX));
+
   return (
     <group>
       {VEHICLES.map((spec, idx) => (
@@ -293,6 +334,7 @@ export function TrafficCars({
           pbr={pbr}
           nightMode={nightMode}
           playerPosRef={playerPosRef}
+          lanePositionsRef={lanePositionsRef}
           index={idx}
         />
       ))}

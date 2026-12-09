@@ -18,6 +18,7 @@ import {
 import { PROFILE_INFO } from '../data/portfolioData';
 import type { Lang, ZoneId } from '../data/portfolioData';
 import { ORDERED_ZONES, ZONE_WAYPOINTS } from '../scene3d/navigation';
+import type { SeatTarget } from '../scene3d/navigation';
 import type { DpadVector } from '../scene3d/WorldScene';
 import { VirtualJoystick } from './VirtualJoystick';
 import { ZoneIcon } from './ZoneIcon';
@@ -31,6 +32,8 @@ interface HudOverlayProps {
   hoveredZone: ZoneId | null;
   walkingToZone: ZoneId | null;
   activeZone: ZoneId | null;
+  sittingSeat: SeatTarget | null;
+  toastMessage: string | null;
   hasInteracted: boolean;
   analogRef: MutableRefObject<DpadVector>;
   onToggleLang: () => void;
@@ -39,6 +42,7 @@ interface HudOverlayProps {
   onSwitchTo2D: () => void;
   onFastTravel: (zoneId: ZoneId) => void;
   onOpenZoneNow: (zoneId: ZoneId) => void;
+  onStandUp: () => void;
   onCameraAction: (type: 'reset' | 'zoomIn' | 'zoomOut') => void;
   onFirstInteraction: () => void;
 }
@@ -59,6 +63,8 @@ export function HudOverlay({
   hoveredZone,
   walkingToZone,
   activeZone,
+  sittingSeat,
+  toastMessage,
   hasInteracted,
   analogRef,
   onToggleLang,
@@ -67,6 +73,7 @@ export function HudOverlay({
   onSwitchTo2D,
   onFastTravel,
   onOpenZoneNow,
+  onStandUp,
   onCameraAction,
   onFirstInteraction,
 }: HudOverlayProps) {
@@ -176,8 +183,33 @@ export function HudOverlay({
         </a>
       </div>
 
-      {/* CENTER-BOTTOM PROMPT: Fast-Travel Walking Progress Capsule OR Nearby Interact Prompt */}
-      {!activeZone && walkingMeta ? (
+      {/* LIVE FURNITURE / PET ACTION TOAST */}
+      {!activeZone && toastMessage && (
+        <div className="fixed top-[68px] sm:top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <div className="px-3.5 py-1.5 rounded-full border-2 border-black bg-[#FFE66D] text-zinc-900 font-black text-xs nb-shadow-sm whitespace-nowrap">
+            {toastMessage}
+          </div>
+        </div>
+      )}
+
+      {/* CENTER-BOTTOM PROMPT: Sitting Capsule OR Fast-Travel Progress OR Nearby Interact Prompt */}
+      {!activeZone && sittingSeat ? (
+        <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+          <div className="inline-flex items-center gap-2 pl-3.5 pr-1.5 py-1.5 rounded-full border-2 border-black bg-[#FFFDF7]/95 backdrop-blur-sm nb-shadow text-xs font-extrabold text-zinc-900 whitespace-nowrap">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4ECDC4] border border-black" />
+            <span>
+              {isId ? 'Duduk:' : 'Seated:'} {sittingSeat.label[lang]}
+            </span>
+            <button
+              type="button"
+              onClick={onStandUp}
+              className="px-2.5 py-1 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-[11px] font-black cursor-pointer"
+            >
+              {isId ? 'Berdiri' : 'Stand Up'}
+            </button>
+          </div>
+        </div>
+      ) : !activeZone && walkingMeta ? (
         <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
           <div className="inline-flex items-center gap-2 pl-3.5 pr-1.5 py-1.5 rounded-full border-2 border-black bg-[#FFFDF7]/95 backdrop-blur-sm nb-shadow text-xs font-extrabold text-zinc-900 whitespace-nowrap">
             <ZoneIcon zoneId={walkingMeta.id} className="w-3.5 h-3.5 text-[#0f766e]" />
@@ -278,8 +310,8 @@ export function HudOverlay({
         <a
           href={`https://wa.me/${PROFILE_INFO.whatsapp}?text=${encodeURIComponent(
             isId
-              ? 'Halo Lukman! Saya mengunjungi kantor virtual 3D Nullsanz.dev dan ingin diskusi project/kolaborasi.'
-              : 'Hi Lukman! I visited Nullsanz.dev 3D virtual studio and would love to collaborate.',
+              ? 'Halo Lukman! Saya mengunjungi kantor virtual 3D null.cloud dan ingin diskusi project/kolaborasi.'
+              : 'Hi Lukman! I visited null.cloud 3D virtual studio and would love to collaborate.',
           )}`}
           target="_blank"
           rel="noopener noreferrer"
