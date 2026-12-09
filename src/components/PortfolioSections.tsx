@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react';
 import {
+  Bot,
   Camera,
   Check,
   ChevronLeft,
   ChevronRight,
+  Cloud,
+  Code2,
   Copy,
   ExternalLink,
   FileText,
+  Film,
+  Lightbulb,
   Mail,
   MapPin,
   MessageCircle,
   Palette,
   Play,
+  Radio,
+  Rocket,
+  Settings,
+  Tv,
+  Users,
   Video,
   X,
   ZoomIn,
@@ -266,8 +276,14 @@ export function ProcessSection({ lang }: { lang: Lang }) {
         style={{ backgroundColor: current.bg }}
         className="border-[2.5px] border-black rounded-2xl p-5 nb-shadow"
       >
-        <div className="text-xs font-mono-tech font-bold uppercase tracking-wider text-zinc-800 mb-1">
-          STEP · {current.tabLabel}
+        <div className="flex items-center gap-2 text-xs font-mono-tech font-bold uppercase tracking-wider text-zinc-800 mb-1.5">
+          <span className="w-7 h-7 rounded-lg border-2 border-black bg-white flex items-center justify-center">
+            {current.id === 'Idea' && <Lightbulb className="w-4 h-4" />}
+            {current.id === 'Design' && <Palette className="w-4 h-4" />}
+            {current.id === 'Code' && <Code2 className="w-4 h-4" />}
+            {current.id === 'Ship' && <Rocket className="w-4 h-4" />}
+          </span>
+          <span>STEP · {current.tabLabel}</span>
         </div>
         <h3 className="text-lg sm:text-xl font-black text-zinc-900">{current.title[lang]}</h3>
         <p className="mt-2.5 text-sm text-zinc-900 leading-relaxed font-semibold">
@@ -279,6 +295,23 @@ export function ProcessSection({ lang }: { lang: Lang }) {
 }
 
 export function SkillsSection() {
+  const renderSkillIcon = (id: string) => {
+    switch (id) {
+      case 'frontend':
+        return <Code2 className="w-4 h-4" />;
+      case 'backend':
+        return <Settings className="w-4 h-4" />;
+      case 'cloud':
+        return <Cloud className="w-4 h-4" />;
+      case 'ai':
+        return <Bot className="w-4 h-4" />;
+      case 'mobile':
+        return <Tv className="w-4 h-4" />;
+      default:
+        return <Palette className="w-4 h-4" />;
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       {SKILL_GROUPS.map((group) => (
@@ -289,9 +322,9 @@ export function SkillsSection() {
           <div className="flex items-center gap-2.5">
             <span
               style={{ backgroundColor: group.iconBg }}
-              className="w-9 h-9 rounded-lg border-2 border-black flex items-center justify-center text-base shrink-0"
+              className="w-9 h-9 rounded-lg border-2 border-black flex items-center justify-center shrink-0"
             >
-              {group.icon}
+              {renderSkillIcon(group.id)}
             </span>
             <h4 className="font-black text-sm text-zinc-900 leading-tight">{group.title}</h4>
           </div>
@@ -379,7 +412,7 @@ export function ProjectsSection({ lang }: { lang: Lang }) {
               </div>
               {proj.communityLinks && proj.communityLinks.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {proj.communityLinks.map((cl) => (
+                  {proj.communityLinks.map((cl, ci) => (
                     <a
                       key={cl.label}
                       href={cl.url}
@@ -387,6 +420,7 @@ export function ProjectsSection({ lang }: { lang: Lang }) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-black bg-[#E0F2FE] hover:bg-[#bae6fd] text-[10px] font-extrabold"
                     >
+                      {ci === 0 ? <Radio className="w-3 h-3" /> : <Users className="w-3 h-3" />}
                       {cl.label}
                       <ExternalLink className="w-2.5 h-2.5" />
                     </a>
@@ -480,11 +514,13 @@ export function MultimediaSection({
         </button>
       </div>
 
-      {/* VIDEO PILLAR (Lazy iframe facade) */}
+      {/* VIDEO PILLAR (Lazy iframe facade + Rich Filmstrip Poster for Vertical Reels) */}
       {pillar === 'video' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {VIDEO_WORKS.map((v) => {
+          {VIDEO_WORKS.map((v, vIdx) => {
             const isPlaying = playingId === v.id;
+            const isPortrait = v.orientation === 'portrait';
+            const reelNum = String(vIdx - 1).padStart(2, '0');
             return (
               <div
                 key={v.id}
@@ -493,8 +529,8 @@ export function MultimediaSection({
                 <div
                   style={{ backgroundColor: v.accentBg ?? '#18181b' }}
                   className={`relative w-full ${
-                    v.orientation === 'portrait' ? 'aspect-[9/14] max-h-72' : 'aspect-video'
-                  } bg-zinc-900 flex items-center justify-center`}
+                    isPortrait ? 'aspect-[9/13] max-h-72' : 'aspect-video'
+                  } bg-zinc-900 flex items-center justify-center overflow-hidden`}
                 >
                   {isPlaying ? (
                     <iframe
@@ -510,18 +546,47 @@ export function MultimediaSection({
                       onClick={() => setPlayingId(v.id)}
                       className="w-full h-full relative flex flex-col items-center justify-center gap-2 p-3 text-center cursor-pointer group"
                     >
-                      {v.thumbUrl && (
+                      {v.thumbUrl ? (
                         <img
                           src={v.thumbUrl}
                           alt={v.title}
                           loading="lazy"
-                          className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+                          className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                         />
+                      ) : (
+                        <>
+                          {/* Styled Filmstrip Poster Background */}
+                          <div
+                            className="absolute inset-0 opacity-20"
+                            style={{
+                              backgroundImage:
+                                'radial-gradient(circle at 2px 2px, #000000 1.5px, transparent 0)',
+                              backgroundSize: '16px 16px',
+                            }}
+                          />
+                          <div className="absolute top-0 inset-x-0 h-5 bg-zinc-900/90 flex items-center justify-around px-2">
+                            {Array.from({ length: 8 }).map((_, i) => (
+                              <span key={i} className="w-2.5 h-2 rounded-xs bg-[#FFFDF7]/85" />
+                            ))}
+                          </div>
+                          <div className="absolute bottom-0 inset-x-0 h-5 bg-zinc-900/90 flex items-center justify-around px-2">
+                            {Array.from({ length: 8 }).map((_, i) => (
+                              <span key={i} className="w-2.5 h-2 rounded-xs bg-[#FFFDF7]/85" />
+                            ))}
+                          </div>
+                          <span className="absolute top-7 left-3 px-2 py-0.5 rounded bg-black text-white font-mono-tech text-[10px] font-bold inline-flex items-center gap-1">
+                            <Film className="w-3 h-3" />
+                            9:16 REEL
+                          </span>
+                          <span className="absolute right-3 bottom-6 font-black text-5xl text-black/15 select-none leading-none font-mono-tech">
+                            #{reelNum}
+                          </span>
+                        </>
                       )}
                       <span className="relative z-10 w-12 h-12 rounded-full bg-[#FFE66D] border-2 border-black flex items-center justify-center nb-shadow-sm group-hover:scale-105 transition-transform">
                         <Play className="w-5 h-5 fill-black text-black ml-0.5" />
                       </span>
-                      <span className="relative z-10 px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[11px] font-bold">
+                      <span className="relative z-10 px-3 py-0.5 rounded-full bg-black/90 text-white text-[11px] font-bold">
                         {isId ? 'Putar Video' : 'Play Video'}
                       </span>
                     </button>

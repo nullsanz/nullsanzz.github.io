@@ -21,7 +21,7 @@ export interface ImageWork {
 export const VIDEO_WORKS: VideoWork[] = [
   {
     id: 'yt-1',
-    title: '🎬 KARYA VIDEOGRAFI UTAMA #1 (YOUTUBE HD)',
+    title: 'KARYA VIDEOGRAFI UTAMA #1 (YOUTUBE HD)',
     subtitle: 'VIDEOGRAFI • EDITING AUDIO VISUAL',
     orientation: 'landscape',
     embedUrl: 'https://www.youtube.com/embed/xGbmQe617Xw?autoplay=1',
@@ -29,7 +29,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'yt-2',
-    title: '🎬 KARYA VIDEOGRAFI UTAMA #2 (YOUTUBE HD)',
+    title: 'KARYA VIDEOGRAFI UTAMA #2 (YOUTUBE HD)',
     subtitle: 'VIDEOGRAFI • EDITING AUDIO VISUAL',
     orientation: 'landscape',
     embedUrl: 'https://www.youtube.com/embed/iEj0qhwJE_o?autoplay=1',
@@ -37,7 +37,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-1',
-    title: '📱 SHORT VIDEO #1',
+    title: 'SHORT VIDEO #1',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1_cEn1Bi15IiVYutag5ot6hniX_DqFVKN/preview',
@@ -45,7 +45,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-2',
-    title: '📱 SHORT VIDEO #2',
+    title: 'SHORT VIDEO #2',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1S3RNSAkVxOw3Z1lX2U-E1rjJChUWQHFf/preview',
@@ -53,7 +53,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-3',
-    title: '📱 SHORT VIDEO #3',
+    title: 'SHORT VIDEO #3',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1ku3nDOPixVM75ANnLt4xdlJ9q8BF7g_p/preview',
@@ -61,7 +61,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-4',
-    title: '📱 SHORT VIDEO #4',
+    title: 'SHORT VIDEO #4',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1cbl2k5zb30bPL7-oUVjefZItZBOb1DaQ/preview',
@@ -69,7 +69,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-5',
-    title: '📱 SHORT VIDEO #5',
+    title: 'SHORT VIDEO #5',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/11J9xzPDkvwIykoB4NiN9AwQvmDMypPTE/preview',
@@ -77,7 +77,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-6',
-    title: '📱 SHORT VIDEO #6',
+    title: 'SHORT VIDEO #6',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1RUN8IE5jYh-b7Lb5q7t-Wnu-N2A_cVDz/preview',
@@ -85,7 +85,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-7',
-    title: '📱 SHORT VIDEO #7',
+    title: 'SHORT VIDEO #7',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1LyJHWgci85rmfNC-H2UCSqpTXfR6K2dc/preview',
@@ -93,7 +93,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-8',
-    title: '📱 SHORT VIDEO #8',
+    title: 'SHORT VIDEO #8',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/13xospYaLM_3wBDvojVJstTMcxr2AlJbN/preview',
@@ -101,7 +101,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-9',
-    title: '📱 SHORT VIDEO #9',
+    title: 'SHORT VIDEO #9',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1u0clY7jz8DCgQ13XKD3X-D-jwu20OQM1/preview',
@@ -109,7 +109,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-10',
-    title: '📱 SHORT VIDEO #10',
+    title: 'SHORT VIDEO #10',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1Ro3IO-PyvQUco0W9gPZ3N860PA51RJJ9/preview',
@@ -117,7 +117,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-11',
-    title: '📱 SHORT VIDEO #11',
+    title: 'SHORT VIDEO #11',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1DCwwCMq7WaoDFGqg1tBSIyrmILCkaJyV/preview',
@@ -125,7 +125,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-12',
-    title: '📱 SHORT VIDEO #12',
+    title: 'SHORT VIDEO #12',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1VBFu3iuw1PLmVhDvm9IwTmi3sRGhc6UC/preview',
@@ -133,7 +133,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-13',
-    title: '📱 SHORT VIDEO #13',
+    title: 'SHORT VIDEO #13',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/1jVP2j8MmnAxaV0Mzr3IM1-rb57K5--qU/preview',
@@ -141,7 +141,7 @@ export const VIDEO_WORKS: VideoWork[] = [
   },
   {
     id: 'short-14',
-    title: '📱 SHORT VIDEO #14',
+    title: 'SHORT VIDEO #14',
     subtitle: 'VERTICAL REELS / SHORTS',
     orientation: 'portrait',
     embedUrl: 'https://drive.google.com/file/d/11-PE9M9hL6tSsJ2cPLTC-J5hXtgHwicb/preview',

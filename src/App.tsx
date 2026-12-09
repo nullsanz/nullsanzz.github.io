@@ -3,7 +3,7 @@ import type { Lang, ZoneId } from './data/portfolioData';
 import { loadSavedAvatar, saveAvatar } from './scene3d/avatarConfig';
 import type { AvatarAppearance } from './scene3d/avatarConfig';
 import { WorldCanvas } from './scene3d/WorldScene';
-import type { DpadVector, FastTravelRequest } from './scene3d/WorldScene';
+import type { CameraCommand, DpadVector, FastTravelRequest } from './scene3d/WorldScene';
 import { AvatarCreatorModal } from './components/AvatarCreatorModal';
 import { Fallback2DView } from './components/Fallback2DView';
 import { HudOverlay } from './components/HudOverlay';
@@ -33,14 +33,18 @@ export function App() {
   const [showCreator, setShowCreator] = useState<boolean>(true);
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
-  const [currentLocation, setCurrentLocation] = useState<string>('Halaman Depan');
+  const [hoveredZone, setHoveredZone] = useState<ZoneId | null>(null);
+  const [walkingToZone, setWalkingToZone] = useState<ZoneId | null>(null);
+  const [hasInteracted, setHasInteracted] = useState<boolean>(false);
+  const [currentLocation, setCurrentLocation] = useState<string>('LUAR · Halaman Depan');
   const [fastTravelRequest, setFastTravelRequest] = useState<FastTravelRequest | null>(null);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [dpadVector, setDpadVector] = useState<DpadVector>({ x: 0, z: 0 });
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [sceneReady, setSceneReady] = useState<boolean>(false);
 
   useEffect(() => {
-    setCurrentLocation(lang === 'id' ? 'Halaman Depan' : 'Front Courtyard');
+    setCurrentLocation(lang === 'id' ? 'LUAR · Halaman Depan' : 'OUTDOOR · Front Terrace');
   }, [lang]);
 
   const handleAppearanceChange = (next: AvatarAppearance) => {
@@ -55,11 +59,23 @@ export function App() {
 
   const handleFastTravel = useCallback((zoneId: ZoneId) => {
     setActiveZone(null);
+    setHasInteracted(true);
     setFastTravelRequest({ zoneId, nonce: Date.now() });
   }, []);
 
   const handleOpenZone = useCallback((zoneId: ZoneId) => {
+    setWalkingToZone(null);
+    setHasInteracted(true);
     setActiveZone(zoneId);
+  }, []);
+
+  const handleCameraAction = useCallback((type: 'reset' | 'zoomIn' | 'zoomOut') => {
+    setHasInteracted(true);
+    setCameraCommand({ type, nonce: Date.now() });
+  }, []);
+
+  const handleFirstInteraction = useCallback(() => {
+    setHasInteracted(true);
   }, []);
 
   return (
@@ -89,10 +105,14 @@ export function App() {
               nightMode={nightMode}
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
+              cameraCommand={cameraCommand}
               dpadVector={dpadVector}
               onOpenZone={handleOpenZone}
               onNearbyZoneChange={setNearbyZone}
+              onHoverZoneChange={setHoveredZone}
+              onWalkingToZoneChange={setWalkingToZone}
               onLocationChange={setCurrentLocation}
+              onFirstInteraction={handleFirstInteraction}
               onSceneReady={() => setSceneReady(true)}
             />
           </Suspense>
@@ -102,13 +122,17 @@ export function App() {
             nightMode={nightMode}
             currentLocation={currentLocation}
             nearbyZone={nearbyZone}
+            hoveredZone={hoveredZone}
+            walkingToZone={walkingToZone}
             activeZone={activeZone}
+            hasInteracted={hasInteracted}
             onToggleLang={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
             onToggleNight={() => setNightMode((n) => !n)}
             onOpenCreator={() => setShowCreator(true)}
             onSwitchTo2D={() => setViewMode('2d')}
             onFastTravel={handleFastTravel}
-            onOpenNearby={handleOpenZone}
+            onOpenZoneNow={handleOpenZone}
+            onCameraAction={handleCameraAction}
             onDpadChange={setDpadVector}
           />
 

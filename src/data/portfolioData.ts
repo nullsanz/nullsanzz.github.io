@@ -130,7 +130,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'Idea',
     tabLabel: '01. IDEA & LOGIC',
     bg: '#FFE66D',
-    title: { id: '💡 STRATEGI & ARSITEKTUR', en: '💡 STRATEGY & ARCHITECTURE' },
+    title: { id: 'STRATEGI & ARSITEKTUR', en: 'STRATEGY & ARCHITECTURE' },
     description: {
       id: 'Menganalisis kebutuhan sistem secara mendalam, memetakan skema database Firebase, mencegah race condition di event WebSocket, dan merancang prompt AI yang aman dari halusinasi.',
       en: 'Deeply analyzing system requirements, mapping Firebase schemas, preventing WebSocket race conditions, and engineering grounded AI prompts.',
@@ -140,7 +140,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'Design',
     tabLabel: '02. DESIGN SYSTEM',
     bg: '#4ECDC4',
-    title: { id: '🎨 UI/UX BERKARAKTER', en: '🎨 EXPRESSIVE UI/UX' },
+    title: { id: 'UI/UX BERKARAKTER', en: 'EXPRESSIVE UI/UX' },
     description: {
       id: 'Membangun antarmuka yang berani, fungsional, dan responsif. Menghindari template generik, mengutamakan kontras tinggi, navigasi intuitif, dan kenyamanan pengguna di mobile maupun desktop.',
       en: 'Crafting bold, memorable, responsive interfaces beyond generic templates with strong contrast and effortless desktop/mobile navigation.',
@@ -150,7 +150,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'Code',
     tabLabel: '03. CODE & BUILD',
     bg: '#FF9F1C',
-    title: { id: '💻 CLEAN CODE & ZERO-BLOAT', en: '💻 CLEAN CODE & ZERO-BLOAT' },
+    title: { id: 'CLEAN CODE & ZERO-BLOAT', en: 'CLEAN CODE & ZERO-BLOAT' },
     description: {
       id: 'Menulis kode modern modular ES6+, TypeScript, React, Node.js, dan Vite. Memanfaatkan client-side processing (pdf-lib, Canvas, Three.js prosedural) untuk menghemat bandwidth dan menjaga privasi.',
       en: 'Writing clean modular TypeScript, React, Node.js, and Vite code with client-side processing (pdf-lib, Canvas, procedural Three.js) for speed and privacy.',
@@ -160,7 +160,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'Ship',
     tabLabel: '04. DEPLOY & AUTOMATE',
     bg: '#C4B5FD',
-    title: { id: '🚀 DEPLOY VPS & 24/7 PM2', en: '🚀 VPS DEPLOY & 24/7 PM2' },
+    title: { id: 'DEPLOY VPS & 24/7 PM2', en: 'VPS DEPLOY & 24/7 PM2' },
     description: {
       id: 'Deploy ke Linux VPS Ubuntu & Vercel edge, isolasi service PM2 (bot-loker-bray, bot-saluran, vps-panel), streaming pipeline aman, dan CDN media global Cloudinary.',
       en: 'Deploying across Ubuntu Linux VPS and Vercel edge with isolated PM2 services, streaming media pipelines, and global Cloudinary CDN.',
@@ -231,10 +231,10 @@ export const SOFTWARE_PROJECTS: ProjectItem[] = [
     ctaUrl: 'https://whatsapp.com/channel/0029Vb8paaO6buMC6R2RoL2T',
     ctaBg: '#FFE66D',
     communityLinks: [
-      { label: '📢 Saluran WA', url: 'https://whatsapp.com/channel/0029Vb8paaO6buMC6R2RoL2T', accent: '#FF6B6B' },
-      { label: '💬 Grup WA 1', url: 'https://chat.whatsapp.com/Kf7eyeg3kcJFTt69HCPhh1' },
-      { label: '💬 Grup WA 2', url: 'https://chat.whatsapp.com/FrMMZ3MRF0AFZDPoZSnEH0' },
-      { label: '💬 Grup WA 3', url: 'https://chat.whatsapp.com/CZoXRjchOKwFRCoLPelTsK' },
+      { label: 'Saluran WA', url: 'https://whatsapp.com/channel/0029Vb8paaO6buMC6R2RoL2T', accent: '#FF6B6B' },
+      { label: 'Grup WA 1', url: 'https://chat.whatsapp.com/Kf7eyeg3kcJFTt69HCPhh1' },
+      { label: 'Grup WA 2', url: 'https://chat.whatsapp.com/FrMMZ3MRF0AFZDPoZSnEH0' },
+      { label: 'Grup WA 3', url: 'https://chat.whatsapp.com/CZoXRjchOKwFRCoLPelTsK' },
     ],
   },
   {
@@ -429,19 +429,19 @@ export const TERMINAL_COMMANDS: Record<string, string[]> = {
     '  clear    - Bersihkan layar terminal',
   ],
   about: [
-    '👤 Lukmanul Hakim (Nullsanz)',
+    '[PROFILE] Lukmanul Hakim (Nullsanz)',
     '• Fullstack Developer & AI Systems Engineer berbasis di Karawang.',
     '• Spesialis Baileys WebSocket, Google GenAI + Cloudflare Failover, FFmpeg 60fps & Interactive 3D Web.',
   ],
   skills: [
-    '⚡ Technical Stack:',
+    '[STACK] Technical Capabilities:',
     '• Frontend : React 19, TypeScript, Three.js / R3F, Vite, Next.js, TailwindCSS, pdf-lib',
     '• Backend  : Node.js, Express, Baileys, Puppeteer, FFmpeg Ultra HD',
     '• Cloud/DB : Linux VPS (PM2), Firebase RTDB, Vercel, Cloudinary CDN',
     '• AI/Intel : Google GenAI Cascade, Cloudflare Workers AI, Truecaller + GetContact Intel',
   ],
   projects: [
-    '🚀 8 Flagship Production Projects:',
+    '[PROJECTS] 8 Flagship Production Systems:',
     '1. [Bot WA & Saluran] Bot Loker Bray v2.0 (Gemini AI + Cloudflare + Phone Intel)',
     '2. [Platform] Shortlink Studio qr.anull.cloud/link',
     '3. [SaaS] CV Builder ATS-Friendly (14 Templates + AI Auto-Fill)',
@@ -452,20 +452,20 @@ export const TERMINAL_COMMANDS: Record<string, string[]> = {
     '8. [Testing] Test Brayy (Simulasi Psikotes Kraepelin, PAPI Kostick & Matematika)',
   ],
   media: [
-    '🎬 Multimedia Portfolio (43 Works):',
+    '[MEDIA] Multimedia Portfolio (43 Works):',
     '• 16 Videografi (2 YouTube HD Landscape + 14 Google Drive Vertical Shorts)',
     '• 9 Desain Banner Kuliner & Promosi',
     '• 6 Desain Name Tag & Kalender Cetak',
     '• 12 Fotografi Studio & Outdoor Portrait',
   ],
   vps: [
-    '🖥️ Linux Cloud VPS Infrastructure:',
+    '[VPS] Linux Cloud Infrastructure:',
     '• Node: Ubuntu Server LTS + Nginx SSL',
     '• PM2 Services: bot-loker-bray (ID 2), bot-saluran (ID 3), figcraft-server (ID 4), github-mcp (ID 1), vps-panel (ID 0)',
-    '• Status: 🟢 Online 24/7 (Zero Error Log & Controlled Memory)',
+    '• Status: [ONLINE] 24/7 (Zero Error Log & Controlled Memory)',
   ],
   contact: [
-    '📬 Kontak Resmi:',
+    '[CONTACT] Kontak Resmi:',
     '• WhatsApp : +62 857-1853-2060 (https://wa.me/6285718532060)',
     '• Email    : tsanlikar701@gmail.com',
     '• GitHub   : https://github.com/nullsanz',

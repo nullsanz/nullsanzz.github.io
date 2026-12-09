@@ -38,9 +38,9 @@ export const OBSTACLE_RECTS: RectCollider[] = [
   // Dinding kaca pemisah luar <-> dalam kiri & kanan pintu utama
   { minX: -11.5, maxX: -1.55, minZ: 1.85, maxZ: 2.65 },
   { minX: 1.55, maxX: 11.5, minZ: 1.85, maxZ: 2.65 },
-  // 2 Mobil parkir depan
-  { minX: -1.6, maxX: 1.8, minZ: 6.55, maxZ: 8.8 },
-  { minX: 3.1, maxX: 6.5, minZ: 6.55, maxZ: 8.8 },
+  // 2 Mobil parkir depan mengapit zebra cross pintu masuk
+  { minX: -5.7, maxX: -2.6, minZ: 6.55, maxZ: 8.8 },
+  { minX: 3.0, maxX: 6.1, minZ: 6.55, maxZ: 8.8 },
   // Gerobak kopi depan
   { minX: -6.35, maxX: -3.45, minZ: 3.45, maxZ: 5.2 },
   // Tiang plang depan

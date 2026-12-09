@@ -1,6 +1,7 @@
-import { Dices, Glasses, Play, Sparkles, X } from 'lucide-react';
+import { Dices, Glasses, Headphones, Play, Sparkles, X } from 'lucide-react';
 import type { Lang } from '../data/portfolioData';
 import {
+  AVATAR_PRESETS,
   HAIR_COLORS,
   HIJAB_COLORS,
   PANTS_COLORS,
@@ -78,7 +79,7 @@ export function AvatarCreatorModal({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
           {/* Live 3D Chibi Preview */}
           <div className="md:col-span-5 flex flex-col">
-            <div className="relative h-60 sm:h-72 md:h-full min-h-[240px] rounded-xl border-[2.5px] border-black overflow-hidden bg-[#edf6ec]">
+            <div className="relative h-56 sm:h-72 md:h-full min-h-[225px] rounded-xl border-[2.5px] border-black overflow-hidden bg-[#edf6ec]">
               <AvatarPreviewCanvas appearance={appearance} />
               <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/95 border-2 border-black text-[11px] font-extrabold tracking-wide whitespace-nowrap">
                 {isId ? 'Preview Karakter 3D' : '3D Character Preview'}
@@ -87,7 +88,26 @@ export function AvatarCreatorModal({
           </div>
 
           {/* Controls */}
-          <div className="md:col-span-7 space-y-3.5 text-sm">
+          <div className="md:col-span-7 space-y-3 text-sm">
+            {/* 1-Click Presets */}
+            <div>
+              <div className="font-extrabold text-zinc-800 text-xs mb-1.5 uppercase tracking-wide">
+                {isId ? 'Preset Cepat 1-Klik' : 'Quick 1-Click Presets'}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {AVATAR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onChange({ ...preset.appearance })}
+                    className="py-1.5 px-2 rounded-lg border-2 border-black bg-[#FAF8F2] hover:bg-[#FFE66D] font-extrabold text-xs cursor-pointer transition-colors"
+                  >
+                    {preset.label[lang]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Skin */}
             <div>
               <div className="font-extrabold text-zinc-800 mb-1.5">
@@ -134,7 +154,6 @@ export function AvatarCreatorModal({
                 })}
               </div>
 
-              {/* Swatches for hair OR hijab */}
               <div className="mt-2 flex flex-wrap gap-2 items-center">
                 <span className="text-xs font-bold text-zinc-500 mr-1">
                   {appearance.hairStyle === 'hijab'
@@ -172,7 +191,7 @@ export function AvatarCreatorModal({
               </div>
             </div>
 
-            {/* Shirt style & color */}
+            {/* Shirt style & colors */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-extrabold text-zinc-800">
@@ -233,19 +252,34 @@ export function AvatarCreatorModal({
               </div>
             </div>
 
-            {/* Glasses toggle */}
-            <label className="flex items-center justify-between p-2.5 rounded-xl border-2 border-black bg-white cursor-pointer select-none">
-              <span className="inline-flex items-center gap-2 font-extrabold text-zinc-800 text-xs sm:text-sm">
-                <Glasses className="w-4 h-4" />
-                {isId ? 'Pakai kacamata' : 'Wear glasses'}
-              </span>
-              <input
-                type="checkbox"
-                checked={appearance.glasses}
-                onChange={(e) => onChange({ ...appearance, glasses: e.target.checked })}
-                className="w-4 h-4 accent-black cursor-pointer"
-              />
-            </label>
+            {/* Accessories: Glasses & Studio Headset */}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex items-center justify-between p-2.5 rounded-xl border-2 border-black bg-white cursor-pointer select-none">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-zinc-800 text-xs">
+                  <Glasses className="w-4 h-4 shrink-0" />
+                  {isId ? 'Kacamata' : 'Glasses'}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={appearance.glasses}
+                  onChange={(e) => onChange({ ...appearance, glasses: e.target.checked })}
+                  className="w-4 h-4 accent-black cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-2.5 rounded-xl border-2 border-black bg-white cursor-pointer select-none">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-zinc-800 text-xs">
+                  <Headphones className="w-4 h-4 shrink-0" />
+                  {isId ? 'Headset' : 'Headset'}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={appearance.headset}
+                  onChange={(e) => onChange({ ...appearance, headset: e.target.checked })}
+                  className="w-4 h-4 accent-black cursor-pointer"
+                />
+              </label>
+            </div>
 
             {/* Bottom actions */}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">

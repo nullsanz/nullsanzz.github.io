@@ -4,13 +4,18 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Compass,
   FileText,
   Layers,
   MapPin,
   MessageCircle,
   Moon,
+  RotateCcw,
   Sun,
   UserCog,
+  Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { PROFILE_INFO } from '../data/portfolioData';
 import type { Lang, ZoneId } from '../data/portfolioData';
@@ -23,13 +28,17 @@ interface HudOverlayProps {
   nightMode: boolean;
   currentLocation: string;
   nearbyZone: ZoneId | null;
+  hoveredZone: ZoneId | null;
+  walkingToZone: ZoneId | null;
   activeZone: ZoneId | null;
+  hasInteracted: boolean;
   onToggleLang: () => void;
   onToggleNight: () => void;
   onOpenCreator: () => void;
   onSwitchTo2D: () => void;
   onFastTravel: (zoneId: ZoneId) => void;
-  onOpenNearby: (zoneId: ZoneId) => void;
+  onOpenZoneNow: (zoneId: ZoneId) => void;
+  onCameraAction: (type: 'reset' | 'zoomIn' | 'zoomOut') => void;
   onDpadChange: (vec: DpadVector) => void;
 }
 
@@ -45,13 +54,17 @@ export function HudOverlay({
   nightMode,
   currentLocation,
   nearbyZone,
+  hoveredZone,
+  walkingToZone,
   activeZone,
+  hasInteracted,
   onToggleLang,
   onToggleNight,
   onOpenCreator,
   onSwitchTo2D,
   onFastTravel,
-  onOpenNearby,
+  onOpenZoneNow,
+  onCameraAction,
   onDpadChange,
 }: HudOverlayProps) {
   const [clockText, setClockText] = useState(formatClock);
@@ -74,12 +87,14 @@ export function HudOverlay({
   });
 
   const nearbyMeta = nearbyZone ? ZONE_WAYPOINTS[nearbyZone] : null;
+  const hoveredMeta = hoveredZone ? ZONE_WAYPOINTS[hoveredZone] : null;
+  const walkingMeta = walkingToZone ? ZONE_WAYPOINTS[walkingToZone] : null;
 
   return (
     <>
-      {/* TOP-LEFT: Cozy Studio Identity + Location + Day/Night Switch */}
+      {/* TOP-LEFT: Studio Identity + Location + Day/Night Switch */}
       <div className="fixed top-3 left-3 z-20 flex flex-col gap-1.5 max-w-[46vw] sm:max-w-xs pointer-events-none">
-        <div className="pointer-events-auto bg-[#FFFDF7]/95 backdrop-blur-sm border-2 border-black nb-shadow-sm rounded-xl px-3 py-2">
+        <div className="pointer-events-auto bg-[#FFFDF7]/95 backdrop-blur-md border-2 border-black nb-shadow-sm rounded-xl px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#22c55e] border border-black shrink-0" />
             <span className="font-black text-xs sm:text-sm tracking-tight text-zinc-900 truncate">
@@ -104,7 +119,36 @@ export function HudOverlay({
         </button>
       </div>
 
-      {/* TOP-RIGHT: Lang, Avatar Customizer, 2D Summary, CV */}
+      {/* TOP-CENTER: Hover Zone Tooltip Pill OR First-Visit Gesture Hint (Desktop/Tablet) */}
+      {!activeZone && hoveredMeta && (
+        <div className="hidden md:flex fixed top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+          <div
+            style={{ backgroundColor: hoveredMeta.accent }}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border-2 border-black nb-shadow-sm text-xs font-black text-zinc-900 whitespace-nowrap"
+          >
+            <ZoneIcon zoneId={hoveredMeta.id} className="w-3.5 h-3.5" />
+            <span>{hoveredMeta.label[lang]}</span>
+            <span className="px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-extrabold">
+              {isId ? 'Klik untuk buka' : 'Click to open'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {!activeZone && !hoveredMeta && !hasInteracted && (
+        <div className="hidden lg:flex fixed top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-black bg-[#FFFDF7]/90 backdrop-blur-sm nb-shadow-sm text-[11px] font-extrabold text-zinc-700 whitespace-nowrap">
+            <Compass className="w-3.5 h-3.5 text-[#0f766e]" />
+            <span>
+              {isId
+                ? 'Drag putar kamera • Scroll zoom • Klik lantai / WASD untuk jalan'
+                : 'Drag to orbit • Scroll to zoom • Click floor / WASD to walk'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* TOP-RIGHT: Lang, Avatar Customizer, 2D Summary, CV, Classic */}
       <div className="fixed top-3 right-3 z-20 flex flex-wrap justify-end gap-1.5 max-w-[50vw]">
         <button
           type="button"
@@ -149,28 +193,48 @@ export function HudOverlay({
         </a>
       </div>
 
-      {/* NEARBY INTERACT PROMPT */}
-      {nearbyMeta && !activeZone && (
+      {/* CENTER-BOTTOM PROMPT: Fast-Travel Walking Progress Capsule OR Nearby Interact Prompt */}
+      {!activeZone && walkingMeta ? (
         <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => onOpenNearby(nearbyMeta.id)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-black font-black text-xs sm:text-sm nb-shadow cursor-pointer animate-bounce whitespace-nowrap"
-          >
-            <span className="px-1.5 py-0.5 rounded bg-black text-white font-mono-tech text-[10px]">
-              E
-            </span>
-            <ZoneIcon zoneId={nearbyMeta.id} className="w-4 h-4 shrink-0" />
+          <div className="inline-flex items-center gap-2 pl-3.5 pr-1.5 py-1.5 rounded-full border-2 border-black bg-[#FFFDF7]/95 backdrop-blur-sm nb-shadow text-xs font-extrabold text-zinc-900 whitespace-nowrap">
+            <ZoneIcon zoneId={walkingMeta.id} className="w-3.5 h-3.5 text-[#0f766e]" />
             <span>
-              {isId ? 'Buka' : 'Open'} {nearbyMeta.shortLabel[lang]} →
+              {isId ? 'Menuju' : 'Walking to'} {walkingMeta.shortLabel[lang]}...
             </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onOpenZoneNow(walkingMeta.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-[11px] font-black cursor-pointer"
+            >
+              <Zap className="w-3 h-3 fill-current" />
+              {isId ? 'Buka Langsung' : 'Open Now'}
+            </button>
+          </div>
         </div>
+      ) : (
+        !activeZone &&
+        nearbyMeta && (
+          <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => onOpenZoneNow(nearbyMeta.id)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-black bg-[#FFE66D] hover:bg-[#facc15] text-black font-black text-xs sm:text-sm nb-shadow cursor-pointer animate-bounce whitespace-nowrap"
+            >
+              <span className="px-1.5 py-0.5 rounded bg-black text-white font-mono-tech text-[10px]">
+                E
+              </span>
+              <ZoneIcon zoneId={nearbyMeta.id} className="w-4 h-4 shrink-0" />
+              <span>
+                {isId ? 'Buka' : 'Open'} {nearbyMeta.shortLabel[lang]} →
+              </span>
+            </button>
+          </div>
+        )
       )}
 
       {/* BOTTOM-LEFT: Compact Hold D-Pad for mobile & mouse walking */}
       <div
-        className="fixed bottom-[78px] left-3 z-20 grid grid-cols-3 gap-1 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] select-none touch-none opacity-90 sm:opacity-80"
+        className="fixed bottom-[78px] left-3 z-20 grid grid-cols-3 gap-1 w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] select-none touch-none opacity-90 sm:opacity-85"
         aria-label={isId ? 'Kendali arah jalan' : 'Movement D-pad'}
       >
         <div />
@@ -191,7 +255,7 @@ export function HudOverlay({
         >
           <ArrowLeft className="w-3.5 h-3.5" />
         </button>
-        <div className="rounded-lg border-2 border-black/30 bg-white/50 flex items-center justify-center text-[9px] font-black text-zinc-500">
+        <div className="rounded-lg border-2 border-black/30 bg-white/60 flex items-center justify-center text-[9px] font-black text-zinc-600">
           3D
         </div>
         <button
@@ -214,28 +278,61 @@ export function HudOverlay({
         <div />
       </div>
 
-      {/* BOTTOM-RIGHT: WhatsApp Direct CTA */}
-      <a
-        href={`https://wa.me/${PROFILE_INFO.whatsapp}?text=${encodeURIComponent(
-          isId
-            ? 'Halo Lukman! Saya mengunjungi kantor virtual 3D Nullsanz.dev dan ingin diskusi project/kolaborasi.'
-            : 'Hi Lukman! I visited Nullsanz.dev 3D virtual studio and would love to collaborate.',
-        )}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-[78px] right-3 z-20 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-[#25D366] hover:bg-[#1fb959] text-black font-black text-xs nb-shadow-sm"
-      >
-        <MessageCircle className="w-4 h-4 fill-current" />
-        <span className="hidden sm:inline">WhatsApp</span>
-        <span className="sm:hidden">WA</span>
-      </a>
+      {/* BOTTOM-RIGHT STACK: Compact Camera Controls + WhatsApp Direct CTA */}
+      <div className="fixed bottom-[78px] right-3 z-20 flex flex-col items-end gap-2">
+        <div className="flex flex-col gap-1 bg-[#FFFDF7]/92 backdrop-blur-sm border-2 border-black rounded-xl p-1 nb-shadow-sm">
+          <button
+            type="button"
+            onClick={() => onCameraAction('zoomIn')}
+            className="w-7 h-7 rounded-lg hover:bg-[#FFE66D] flex items-center justify-center cursor-pointer"
+            title={isId ? 'Perbesar (Zoom In)' : 'Zoom In'}
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onCameraAction('zoomOut')}
+            className="w-7 h-7 rounded-lg hover:bg-[#FFE66D] flex items-center justify-center cursor-pointer"
+            title={isId ? 'Perkecil (Zoom Out)' : 'Zoom Out'}
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onCameraAction('reset')}
+            className="w-7 h-7 rounded-lg hover:bg-[#4ECDC4] flex items-center justify-center cursor-pointer"
+            title={isId ? 'Reset Sudut Kamera' : 'Reset Camera View'}
+            aria-label="Reset camera"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <a
+          href={`https://wa.me/${PROFILE_INFO.whatsapp}?text=${encodeURIComponent(
+            isId
+              ? 'Halo Lukman! Saya mengunjungi kantor virtual 3D Nullsanz.dev dan ingin diskusi project/kolaborasi.'
+              : 'Hi Lukman! I visited Nullsanz.dev 3D virtual studio and would love to collaborate.',
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-[#25D366] hover:bg-[#1fb959] text-black font-black text-xs nb-shadow-sm"
+        >
+          <MessageCircle className="w-4 h-4 fill-current" />
+          <span className="hidden sm:inline">WhatsApp</span>
+          <span className="sm:hidden">WA</span>
+        </a>
+      </div>
 
       {/* BOTTOM: Fast-Travel Station Dock */}
       <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-20px)] max-w-4xl">
-        <div className="bg-[#FFFDF7]/95 backdrop-blur-sm border-2 border-black nb-shadow rounded-2xl p-1.5">
+        <div className="bg-[#FFFDF7]/95 backdrop-blur-md border-2 border-black nb-shadow rounded-2xl p-1.5">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {ORDERED_ZONES.map((zone) => {
-              const isSelected = activeZone === zone.id || nearbyZone === zone.id;
+              const isSelected =
+                activeZone === zone.id || nearbyZone === zone.id || walkingToZone === zone.id;
               return (
                 <button
                   key={zone.id}

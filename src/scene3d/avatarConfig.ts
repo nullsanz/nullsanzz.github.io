@@ -10,6 +10,7 @@ export interface AvatarAppearance {
   shirtColor: string;
   pantsColor: string;
   glasses: boolean;
+  headset: boolean;
 }
 
 export const SKIN_COLORS = ['#FAD4B8', '#F2BE94', '#D99B66', '#B57845', '#7D4E2D'];
@@ -24,10 +25,65 @@ export const DEFAULT_AVATAR: AvatarAppearance = {
   hairColor: '#1E1B24',
   hijabColor: '#E86F8A',
   shirtStyle: 'hoodie',
-  shirtColor: '#FFE66D',
+  shirtColor: '#1F9E89',
   pantsColor: '#222733',
   glasses: true,
+  headset: false,
 };
+
+export interface AvatarPreset {
+  id: string;
+  label: { id: string; en: string };
+  appearance: AvatarAppearance;
+}
+
+export const AVATAR_PRESETS: AvatarPreset[] = [
+  {
+    id: 'dev',
+    label: { id: 'Developer', en: 'Developer' },
+    appearance: {
+      skin: '#F2BE94',
+      hairStyle: 'jabrik',
+      hairColor: '#1E1B24',
+      hijabColor: '#1F9E89',
+      shirtStyle: 'hoodie',
+      shirtColor: '#3B82C4',
+      pantsColor: '#222733',
+      glasses: true,
+      headset: true,
+    },
+  },
+  {
+    id: 'hijab',
+    label: { id: 'Kreator Hijab', en: 'Hijab Creator' },
+    appearance: {
+      skin: '#FAD4B8',
+      hairStyle: 'hijab',
+      hairColor: '#1E1B24',
+      hijabColor: '#E86F8A',
+      shirtStyle: 'hoodie',
+      shirtColor: '#F3EEE4',
+      pantsColor: '#4A3B31',
+      glasses: false,
+      headset: false,
+    },
+  },
+  {
+    id: 'casual',
+    label: { id: 'Tamu Kasual', en: 'Casual Guest' },
+    appearance: {
+      skin: '#D99B66',
+      hairStyle: 'pendek',
+      hairColor: '#4A3123',
+      hijabColor: '#EAB344',
+      shirtStyle: 'polo',
+      shirtColor: '#EAB344',
+      pantsColor: '#2E3A4D',
+      glasses: false,
+      headset: false,
+    },
+  },
+];
 
 export const LUKMAN_NPC_AVATAR: AvatarAppearance = {
   skin: '#F2BE94',
@@ -35,9 +91,10 @@ export const LUKMAN_NPC_AVATAR: AvatarAppearance = {
   hairColor: '#1E1B24',
   hijabColor: '#1F9E89',
   shirtStyle: 'hoodie',
-  shirtColor: '#FF6B6B',
+  shirtColor: '#E66B54',
   pantsColor: '#222733',
   glasses: true,
+  headset: true,
 };
 
 export const BARISTA_NPC_AVATAR: AvatarAppearance = {
@@ -46,9 +103,10 @@ export const BARISTA_NPC_AVATAR: AvatarAppearance = {
   hairColor: '#1E1B24',
   hijabColor: '#1F9E89',
   shirtStyle: 'polo',
-  shirtColor: '#E66B54',
+  shirtColor: '#EAB344',
   pantsColor: '#4A3B31',
   glasses: false,
+  headset: false,
 };
 
 export function randomizeAvatar(): AvatarAppearance {
@@ -63,11 +121,12 @@ export function randomizeAvatar(): AvatarAppearance {
     shirtStyle: pick(shirtStyles),
     shirtColor: pick(SHIRT_COLORS),
     pantsColor: pick(PANTS_COLORS),
-    glasses: Math.random() > 0.45,
+    glasses: Math.random() > 0.5,
+    headset: Math.random() > 0.65,
   };
 }
 
-const STORAGE_KEY = 'nullsanz_virtual_avatar_v1';
+const STORAGE_KEY = 'nullsanz_virtual_avatar_v2';
 
 export function loadSavedAvatar(): AvatarAppearance {
   try {
@@ -84,6 +143,6 @@ export function saveAvatar(avatar: AvatarAppearance): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(avatar));
   } catch {
-    // Abaikan jika storage diblokir browser private
+    // Ignore when private mode blocks localStorage
   }
 }
