@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
 @layer base {
+  :root,
   html,
   body,
   #root {
     width: 100%;
     height: 100%;
+    color-scheme: light only;
+    forced-color-adjust: none;
     font-family: 'Nunito', system-ui, -apple-system, sans-serif;
   }
 }
