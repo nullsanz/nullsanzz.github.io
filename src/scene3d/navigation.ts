@@ -25,11 +25,12 @@ export interface ZoneWaypoint {
 
 export const DOOR_Z = 2.25;
 export const DOOR_HALF_WIDTH = 1.35;
+export const AVATAR_RADIUS = 0.38;
 
 export const WORLD_BOUNDS: RectCollider = {
-  minX: -10.5,
-  maxX: 10.5,
-  minZ: -7.8,
+  minX: -9.55,
+  maxX: 9.55,
+  minZ: -7.55,
   maxZ: 5.95,
 };
 
@@ -38,19 +39,21 @@ export const OBSTACLE_RECTS: RectCollider[] = [
   // Dinding kaca pemisah luar <-> dalam kiri & kanan pintu utama
   { minX: -11.5, maxX: -1.55, minZ: 1.85, maxZ: 2.65 },
   { minX: 1.55, maxX: 11.5, minZ: 1.85, maxZ: 2.65 },
-  // Gerobak kopi depan
-  { minX: -6.35, maxX: -3.45, minZ: 3.45, maxZ: 5.2 },
+  // Gerobak kopi depan + A-frame
+  { minX: -6.55, maxX: -3.45, minZ: 3.45, maxZ: 5.15 },
   // Tiang plang depan
-  { minX: -2.4, maxX: -1.3, minZ: 3.35, maxZ: 4.15 },
+  { minX: -2.95, maxX: -0.8, minZ: 3.3, maxZ: 4.12 },
   // Meja meeting & whiteboard kiri
   { minX: -9.3, maxX: -4.9, minZ: -5.4, maxZ: -2.7 },
   // Rak buku & mini server kiri
   { minX: -9.4, maxX: -7.1, minZ: -1.7, maxZ: 0.9 },
-  // Klaster meja workstation software tengah
-  { minX: -2.55, maxX: 2.55, minZ: -5.1, maxZ: -2.55 },
-  // Sofa + TV lounge multimedia kanan depan
+  // Klaster meja workstation software tengah + kursi depan
+  { minX: -2.55, maxX: 2.55, minZ: -5.1, maxZ: -2.4 },
+  // Sofa + TV + arcade lounge multimedia kanan depan
   { minX: 5.1, maxX: 9.5, minZ: -2.8, maxZ: 1.1 },
-  // Meja terminal & dinding sertifikat kanan belakang
+  // Kredenza dinding sertifikat kanan belakang
+  { minX: 4.0, maxX: 7.6, minZ: -8.2, maxZ: -7.2 },
+  // Meja terminal kanan belakang
   { minX: 7.4, maxX: 9.8, minZ: -7.0, maxZ: -4.1 },
 ];
 
@@ -58,7 +61,7 @@ export const ZONE_WAYPOINTS: Record<ZoneId, ZoneWaypoint> = {
   about: {
     id: 'about',
     area: 'outdoor',
-    standAt: { x: -1.45, z: 4.75 },
+    standAt: { x: -1.45, z: 4.85 },
     lookAt: { x: -1.8, z: 3.7 },
     label: { id: 'Teras Depan • Tentang Saya', en: 'Front Yard • About Me' },
     shortLabel: { id: 'Tentang', en: 'About' },
@@ -98,7 +101,7 @@ export const ZONE_WAYPOINTS: Record<ZoneId, ZoneWaypoint> = {
   projects: {
     id: 'projects',
     area: 'indoor',
-    standAt: { x: 0, z: -1.65 },
+    standAt: { x: 0, z: -1.55 },
     lookAt: { x: 0, z: -3.8 },
     label: { id: 'Studio Utama • Software 8+', en: 'Main Studio • Software 8+' },
     shortLabel: { id: 'Software', en: 'Projects' },
@@ -128,7 +131,7 @@ export const ZONE_WAYPOINTS: Record<ZoneId, ZoneWaypoint> = {
   terminal: {
     id: 'terminal',
     area: 'indoor',
-    standAt: { x: 6.5, z: -5.0 },
+    standAt: { x: 6.45, z: -5.0 },
     lookAt: { x: 8.6, z: -5.4 },
     label: { id: 'Pojok Hacker • Bash Terminal', en: 'Dev Desk • Bash Terminal' },
     shortLabel: { id: 'Terminal', en: 'Terminal' },
@@ -148,37 +151,55 @@ export const ORDERED_ZONES: ZoneWaypoint[] = [
   ZONE_WAYPOINTS.contact,
 ];
 
+function isBlockedPoint(x: number, z: number, margin = AVATAR_RADIUS): boolean {
+  if (
+    x < WORLD_BOUNDS.minX ||
+    x > WORLD_BOUNDS.maxX ||
+    z < WORLD_BOUNDS.minZ ||
+    z > WORLD_BOUNDS.maxZ
+  ) {
+    return true;
+  }
+  for (const r of OBSTACLE_RECTS) {
+    if (
+      x > r.minX - margin &&
+      x < r.maxX + margin &&
+      z > r.minZ - margin &&
+      z < r.maxZ + margin
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function clampAvatarPosition(x: number, z: number, prevX = x, prevZ = z): Vec2 {
   let nx = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
   let nz = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, z));
 
-  const radius = 0.38;
   for (const r of OBSTACLE_RECTS) {
     if (
-      nx > r.minX - radius &&
-      nx < r.maxX + radius &&
-      nz > r.minZ - radius &&
-      nz < r.maxZ + radius
+      nx > r.minX - AVATAR_RADIUS &&
+      nx < r.maxX + AVATAR_RADIUS &&
+      nz > r.minZ - AVATAR_RADIUS &&
+      nz < r.maxZ + AVATAR_RADIUS
     ) {
-      // Coba geser hanya di sumbu X dulu, lalu Z, agar gerakan menyusur dinding tetap mulus
-      const canSlideX =
-        !(
-          nx > r.minX - radius &&
-          nx < r.maxX + radius &&
-          prevZ > r.minZ - radius &&
-          prevZ < r.maxZ + radius
-        );
+      const canSlideX = !(
+        nx > r.minX - AVATAR_RADIUS &&
+        nx < r.maxX + AVATAR_RADIUS &&
+        prevZ > r.minZ - AVATAR_RADIUS &&
+        prevZ < r.maxZ + AVATAR_RADIUS
+      );
       if (canSlideX) {
         nz = prevZ;
         continue;
       }
-      const canSlideZ =
-        !(
-          prevX > r.minX - radius &&
-          prevX < r.maxX + radius &&
-          nz > r.minZ - radius &&
-          nz < r.maxZ + radius
-        );
+      const canSlideZ = !(
+        prevX > r.minX - AVATAR_RADIUS &&
+        prevX < r.maxX + AVATAR_RADIUS &&
+        nz > r.minZ - AVATAR_RADIUS &&
+        nz < r.maxZ + AVATAR_RADIUS
+      );
       if (canSlideZ) {
         nx = prevX;
         continue;
@@ -190,31 +211,285 @@ export function clampAvatarPosition(x: number, z: number, prevX = x, prevZ = z):
   return { x: nx, z: nz };
 }
 
+// === 2D A* GRID PATHFINDER WITH CORNER-CUT GUARD & LINE-OF-SIGHT SMOOTHING ===
+const GRID_STEP = 0.35;
+const PLAN_MARGIN = AVATAR_RADIUS + 0.12;
+const GRID_COLS = Math.floor((WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) / GRID_STEP) + 1;
+const GRID_ROWS = Math.floor((WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) / GRID_STEP) + 1;
+
+const BLOCKED_GRID = new Uint8Array(GRID_COLS * GRID_ROWS);
+for (let row = 0; row < GRID_ROWS; row++) {
+  const z = WORLD_BOUNDS.minZ + row * GRID_STEP;
+  for (let col = 0; col < GRID_COLS; col++) {
+    const x = WORLD_BOUNDS.minX + col * GRID_STEP;
+    BLOCKED_GRID[row * GRID_COLS + col] = isBlockedPoint(x, z, PLAN_MARGIN) ? 1 : 0;
+  }
+}
+
+// Flood-fill dari pintu utama agar tidak ada kantong/celah terisolasi di belakang furnitur
+{
+  const seedCol = Math.max(
+    0,
+    Math.min(GRID_COLS - 1, Math.round((0 - WORLD_BOUNDS.minX) / GRID_STEP)),
+  );
+  const seedRow = Math.max(
+    0,
+    Math.min(GRID_ROWS - 1, Math.round((DOOR_Z - WORLD_BOUNDS.minZ) / GRID_STEP)),
+  );
+  const seedIdx = seedRow * GRID_COLS + seedCol;
+  if (BLOCKED_GRID[seedIdx] === 0) {
+    const reachable = new Uint8Array(GRID_COLS * GRID_ROWS);
+    const bfs: number[] = [seedIdx];
+    reachable[seedIdx] = 1;
+    let head = 0;
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    while (head < bfs.length) {
+      const cur = bfs[head++];
+      const cCol = cur % GRID_COLS;
+      const cRow = (cur - cCol) / GRID_COLS;
+      for (const [dc, dr] of dirs) {
+        const nc = cCol + dc;
+        const nr = cRow + dr;
+        if (nc < 0 || nc >= GRID_COLS || nr < 0 || nr >= GRID_ROWS) continue;
+        const ni = nr * GRID_COLS + nc;
+        if (reachable[ni] === 0 && BLOCKED_GRID[ni] === 0) {
+          reachable[ni] = 1;
+          bfs.push(ni);
+        }
+      }
+    }
+    for (let i = 0; i < BLOCKED_GRID.length; i++) {
+      if (BLOCKED_GRID[i] === 0 && reachable[i] === 0) {
+        BLOCKED_GRID[i] = 1;
+      }
+    }
+  }
+}
+
+function toGrid(v: Vec2): { col: number; row: number } {
+  const col = Math.max(
+    0,
+    Math.min(GRID_COLS - 1, Math.round((v.x - WORLD_BOUNDS.minX) / GRID_STEP)),
+  );
+  const row = Math.max(
+    0,
+    Math.min(GRID_ROWS - 1, Math.round((v.z - WORLD_BOUNDS.minZ) / GRID_STEP)),
+  );
+  return { col, row };
+}
+
+function fromGrid(col: number, row: number): Vec2 {
+  return {
+    x: WORLD_BOUNDS.minX + col * GRID_STEP,
+    z: WORLD_BOUNDS.minZ + row * GRID_STEP,
+  };
+}
+
+function isCellBlocked(col: number, row: number): boolean {
+  if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return true;
+  return BLOCKED_GRID[row * GRID_COLS + col] === 1;
+}
+
+function findNearestWalkableCell(col: number, row: number): { col: number; row: number } {
+  if (!isCellBlocked(col, row)) return { col, row };
+  for (let radius = 1; radius <= 28; radius++) {
+    let best: { col: number; row: number } | null = null;
+    let bestD = Infinity;
+    for (let dr = -radius; dr <= radius; dr++) {
+      for (let dc = -radius; dc <= radius; dc++) {
+        if (Math.abs(dr) !== radius && Math.abs(dc) !== radius) continue;
+        const nc = col + dc;
+        const nr = row + dr;
+        if (!isCellBlocked(nc, nr)) {
+          const d = dc * dc + dr * dr;
+          if (d < bestD) {
+            bestD = d;
+            best = { col: nc, row: nr };
+          }
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return { col, row };
+}
+
+function hasLineOfSight(a: Vec2, b: Vec2, margin = PLAN_MARGIN): boolean {
+  const dist = Math.hypot(b.x - a.x, b.z - a.z);
+  const steps = Math.max(2, Math.ceil(dist / 0.16));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const px = a.x + (b.x - a.x) * t;
+    const pz = a.z + (b.z - a.z) * t;
+    if (isBlockedPoint(px, pz, margin)) return false;
+  }
+  return true;
+}
+
+const NEIGHBORS: ReadonlyArray<readonly [number, number, number]> = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+];
+
 /**
- * Menghitung daftar titik jalan antara posisi awal & tujuan,
- * otomatis melewati pintu kaca depan jika menyeberang antara luar dan dalam ruangan.
+ * Menghitung jalur bebas rintangan dari posisi awal ke tujuan menggunakan
+ * 8-directional A* + anti-corner-cut + line-of-sight path smoothing
+ * agar karakter tidak pernah tersangkut di meja, sofa, plang, atau gerobak kopi.
  */
 export function computeWalkPath(from: Vec2, to: Vec2): Vec2[] {
-  const safeTarget = clampAvatarPosition(to.x, to.z, from.x, from.z);
-  const fromOutdoor = from.z > DOOR_Z;
-  const toOutdoor = safeTarget.z > DOOR_Z;
+  const clampedGoal: Vec2 = {
+    x: Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, to.x)),
+    z: Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, to.z)),
+  };
 
-  if (fromOutdoor === toOutdoor) {
+  // Fast path: straight unobstructed line of sight with safe clearance
+  if (
+    !isBlockedPoint(clampedGoal.x, clampedGoal.z, PLAN_MARGIN) &&
+    hasLineOfSight(from, clampedGoal, PLAN_MARGIN)
+  ) {
+    return [clampedGoal];
+  }
+
+  const startCell = findNearestWalkableCell(toGrid(from).col, toGrid(from).row);
+  const goalCell = findNearestWalkableCell(toGrid(clampedGoal).col, toGrid(clampedGoal).row);
+  const startIdx = startCell.row * GRID_COLS + startCell.col;
+  const goalIdx = goalCell.row * GRID_COLS + goalCell.col;
+
+  const total = GRID_COLS * GRID_ROWS;
+  const gScore = new Float32Array(total);
+  gScore.fill(Infinity);
+  const fScore = new Float32Array(total);
+  fScore.fill(Infinity);
+  const cameFrom = new Int32Array(total);
+  cameFrom.fill(-1);
+  const closed = new Uint8Array(total);
+  const inOpen = new Uint8Array(total);
+
+  const openList: number[] = [startIdx];
+  inOpen[startIdx] = 1;
+  gScore[startIdx] = 0;
+  fScore[startIdx] = Math.hypot(goalCell.col - startCell.col, goalCell.row - startCell.row);
+
+  let found = false;
+
+  while (openList.length > 0) {
+    // Pick lowest fScore node from openList
+    let bestPos = 0;
+    let bestF = fScore[openList[0]];
+    for (let i = 1; i < openList.length; i++) {
+      const f = fScore[openList[i]];
+      if (f < bestF) {
+        bestF = f;
+        bestPos = i;
+      }
+    }
+
+    const current = openList[bestPos];
+    openList[bestPos] = openList[openList.length - 1];
+    openList.pop();
+    inOpen[current] = 0;
+
+    if (current === goalIdx) {
+      found = true;
+      break;
+    }
+
+    closed[current] = 1;
+    const cCol = current % GRID_COLS;
+    const cRow = (current - cCol) / GRID_COLS;
+
+    for (const [dc, dr, cost] of NEIGHBORS) {
+      const nCol = cCol + dc;
+      const nRow = cRow + dr;
+      if (isCellBlocked(nCol, nRow)) continue;
+      // Prevent diagonal corner-cutting across obstacle corners
+      if (dc !== 0 && dr !== 0) {
+        if (isCellBlocked(cCol + dc, cRow) || isCellBlocked(cCol, cRow + dr)) {
+          continue;
+        }
+      }
+
+      const nIdx = nRow * GRID_COLS + nCol;
+      if (closed[nIdx]) continue;
+
+      const tentativeG = gScore[current] + cost;
+      if (tentativeG < gScore[nIdx]) {
+        cameFrom[nIdx] = current;
+        gScore[nIdx] = tentativeG;
+        fScore[nIdx] = tentativeG + Math.hypot(goalCell.col - nCol, goalCell.row - nRow);
+        if (!inOpen[nIdx]) {
+          openList.push(nIdx);
+          inOpen[nIdx] = 1;
+        }
+      }
+    }
+  }
+
+  if (!found) {
+    const safeTarget = fromGrid(goalCell.col, goalCell.row);
     return [safeTarget];
   }
 
-  const doorApproachOut: Vec2 = { x: 0, z: DOOR_Z + 0.95 };
-  const doorApproachIn: Vec2 = { x: 0, z: DOOR_Z - 0.95 };
-  if (fromOutdoor && !toOutdoor) {
-    return [doorApproachOut, doorApproachIn, safeTarget];
+  // Reconstruct raw grid path
+  const rawPoints: Vec2[] = [];
+  let cur = goalIdx;
+  while (cur !== -1) {
+    const col = cur % GRID_COLS;
+    const row = (cur - col) / GRID_COLS;
+    rawPoints.push(fromGrid(col, row));
+    if (cur === startIdx) break;
+    cur = cameFrom[cur];
   }
-  return [doorApproachIn, doorApproachOut, safeTarget];
+  rawPoints.reverse();
+
+  // Replace last point with exact requested goal only if cleanly reachable without scraping obstacles
+  const goalGridPos = fromGrid(goalCell.col, goalCell.row);
+  const canUseExactGoal =
+    !isBlockedPoint(clampedGoal.x, clampedGoal.z, AVATAR_RADIUS + 0.04) &&
+    hasLineOfSight(goalGridPos, clampedGoal, AVATAR_RADIUS + 0.04);
+  const finalTarget = canUseExactGoal ? clampedGoal : goalGridPos;
+  rawPoints[rawPoints.length - 1] = finalTarget;
+
+  // Keep rawPoints[0] as safe grid node if avatar currently stands tight against a wall/furniture
+  const startGridPos = fromGrid(startCell.col, startCell.row);
+  const anchorPoints: Vec2[] = isBlockedPoint(from.x, from.z, PLAN_MARGIN)
+    ? [from, startGridPos, ...rawPoints.slice(1)]
+    : [from, ...rawPoints.slice(1)];
+
+  // Line-of-sight string-pulling smoothing so walking paths are crisp & direct
+  const smoothed: Vec2[] = [];
+  let anchorIdx = 0;
+  while (anchorIdx < anchorPoints.length - 1) {
+    let furthest = anchorIdx + 1;
+    for (let j = anchorPoints.length - 1; j > anchorIdx + 1; j--) {
+      const margin = j === anchorPoints.length - 1 && canUseExactGoal ? AVATAR_RADIUS + 0.04 : PLAN_MARGIN;
+      if (hasLineOfSight(anchorPoints[anchorIdx], anchorPoints[j], margin)) {
+        furthest = j;
+        break;
+      }
+    }
+    smoothed.push(anchorPoints[furthest]);
+    anchorIdx = furthest;
+  }
+
+  return smoothed.length > 0 ? smoothed : [finalTarget];
 }
 
 export function detectZoneLocationName(
   x: number,
   z: number,
-  lang: 'id' | 'en'
+  lang: 'id' | 'en',
 ): { badge: string; title: string; isIndoor: boolean } {
   if (z > DOOR_Z) {
     return {
@@ -225,27 +500,27 @@ export function detectZoneLocationName(
   }
   if (x < -3.2) {
     return {
-      badge: lang === 'id' ? 'STUDIO' : 'STUDIO',
+      badge: 'STUDIO',
       title: lang === 'id' ? 'Zona Proses & Keahlian' : 'Process & Skills Corner',
       isIndoor: true,
     };
   }
   if (x > 3.2 && z > -3.5) {
     return {
-      badge: lang === 'id' ? 'STUDIO' : 'STUDIO',
+      badge: 'STUDIO',
       title: lang === 'id' ? 'Galeri Multimedia (43)' : 'Multimedia Lounge',
       isIndoor: true,
     };
   }
   if (x > 3.2 && z <= -3.5) {
     return {
-      badge: lang === 'id' ? 'STUDIO' : 'STUDIO',
+      badge: 'STUDIO',
       title: lang === 'id' ? 'Sertifikat & Terminal' : 'Certificates & Terminal',
       isIndoor: true,
     };
   }
   return {
-    badge: lang === 'id' ? 'STUDIO' : 'STUDIO',
+    badge: 'STUDIO',
     title: lang === 'id' ? 'Workspace Software (8+)' : 'Software Workspace',
     isIndoor: true,
   };

@@ -1,7 +1,6 @@
 import type { MutableRefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { ChibiAvatar } from './ChibiAvatar';
-import { BARISTA_NPC_AVATAR, LUKMAN_NPC_AVATAR } from './avatarConfig';
+import { StudioCharacter } from './ChibiAvatar';
 import { DOOR_Z } from './navigation';
 import type { Vec2 } from './navigation';
 import type { Lang, ZoneId } from '../data/portfolioData';
@@ -366,8 +365,8 @@ export function StudioEnvironment({
       >
         <SignPostProp lang={lang} pbr={pbr} />
         <group position={[-0.08, 0, 3.72]} rotation={[0, -0.18, 0]}>
-          <ChibiAvatar
-            appearance={LUKMAN_NPC_AVATAR}
+          <StudioCharacter
+            variant="lukman"
             bubbleText={lang === 'id' ? 'Halo! Aku Lukman' : 'Hi! I am Lukman'}
             bubbleAccent="#FFE66D"
           />
@@ -385,8 +384,8 @@ export function StudioEnvironment({
       >
         <CoffeeCart lang={lang} nightMode={nightMode} pbr={pbr} />
         <group position={[-4.85, 0, 5.45]} rotation={[0, 0.3, 0]}>
-          <ChibiAvatar
-            appearance={BARISTA_NPC_AVATAR}
+          <StudioCharacter
+            variant="barista"
             bubbleText={lang === 'id' ? 'Ngopi & Kontak?' : 'Coffee & Chat?'}
             bubbleAccent="#4ECDC4"
           />

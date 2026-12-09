@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { MutableRefObject } from 'react';
 import {
   Compass,
   Eye,
@@ -10,7 +11,6 @@ import {
   Moon,
   RotateCcw,
   Sun,
-  UserCog,
   Zap,
   ZoomIn,
   ZoomOut,
@@ -32,15 +32,15 @@ interface HudOverlayProps {
   walkingToZone: ZoneId | null;
   activeZone: ZoneId | null;
   hasInteracted: boolean;
+  analogRef: MutableRefObject<DpadVector>;
   onToggleLang: () => void;
   onToggleNight: () => void;
   onToggleRoof: () => void;
-  onOpenCreator: () => void;
   onSwitchTo2D: () => void;
   onFastTravel: (zoneId: ZoneId) => void;
   onOpenZoneNow: (zoneId: ZoneId) => void;
   onCameraAction: (type: 'reset' | 'zoomIn' | 'zoomOut') => void;
-  onDpadChange: (vec: DpadVector) => void;
+  onFirstInteraction: () => void;
 }
 
 function formatClock(): string {
@@ -60,15 +60,15 @@ export function HudOverlay({
   walkingToZone,
   activeZone,
   hasInteracted,
+  analogRef,
   onToggleLang,
   onToggleNight,
   onToggleRoof,
-  onOpenCreator,
   onSwitchTo2D,
   onFastTravel,
   onOpenZoneNow,
   onCameraAction,
-  onDpadChange,
+  onFirstInteraction,
 }: HudOverlayProps) {
   const [clockText, setClockText] = useState(formatClock);
 
@@ -78,7 +78,6 @@ export function HudOverlay({
   }, []);
 
   const isId = lang === 'id';
-
   const nearbyMeta = nearbyZone ? ZONE_WAYPOINTS[nearbyZone] : null;
   const hoveredMeta = hoveredZone ? ZONE_WAYPOINTS[hoveredZone] : null;
   const walkingMeta = walkingToZone ? ZONE_WAYPOINTS[walkingToZone] : null;
@@ -134,14 +133,14 @@ export function HudOverlay({
             <Compass className="w-3.5 h-3.5 text-[#0f766e]" />
             <span>
               {isId
-                ? 'Drag putar kamera • Scroll zoom • Klik lantai / WASD untuk jalan'
-                : 'Drag to orbit • Scroll to zoom • Click floor / WASD to walk'}
+                ? 'Drag putar kamera • Scroll zoom • Analog / WASD / Klik lantai untuk jalan'
+                : 'Drag to orbit • Scroll zoom • Analog / WASD / Click floor to walk'}
             </span>
           </div>
         </div>
       )}
 
-      {/* TOP-RIGHT: Lang, Avatar Customizer, 2D Summary, CV, Classic */}
+      {/* TOP-RIGHT: Lang, 2D Summary, CV, Classic */}
       <div className="fixed top-3 right-3 z-20 flex flex-wrap justify-end gap-1.5 max-w-[50vw]">
         <button
           type="button"
@@ -150,15 +149,6 @@ export function HudOverlay({
           aria-label="Toggle language"
         >
           {lang.toUpperCase()}
-        </button>
-        <button
-          type="button"
-          onClick={onOpenCreator}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-[#FFE66D] text-xs font-extrabold nb-shadow-sm cursor-pointer"
-          title={isId ? 'Ubah Karakter' : 'Customize Avatar'}
-        >
-          <UserCog className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{isId ? 'Karakter' : 'Avatar'}</span>
         </button>
         <button
           type="button"
@@ -225,10 +215,11 @@ export function HudOverlay({
         )
       )}
 
-      {/* BOTTOM-LEFT: Smooth 360° Virtual Analog Joystick */}
-      <div className="fixed bottom-[78px] left-3 z-20">
+      {/* BOTTOM-LEFT: Free Fire-Style Floating 360° Virtual Analog Joystick */}
+      <div className="fixed bottom-[66px] left-0 z-20">
         <VirtualJoystick
-          onChange={onDpadChange}
+          analogRef={analogRef}
+          onInteract={onFirstInteraction}
           ariaLabel={isId ? 'Analog arah jalan 360 derajat' : '360-degree movement analog stick'}
         />
       </div>

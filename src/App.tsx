@@ -1,10 +1,7 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang, ZoneId } from './data/portfolioData';
-import { loadSavedAvatar, saveAvatar } from './scene3d/avatarConfig';
-import type { AvatarAppearance } from './scene3d/avatarConfig';
 import { WorldCanvas } from './scene3d/WorldScene';
 import type { CameraCommand, DpadVector, FastTravelRequest } from './scene3d/WorldScene';
-import { AvatarCreatorModal } from './components/AvatarCreatorModal';
 import { Fallback2DView } from './components/Fallback2DView';
 import { HudOverlay } from './components/HudOverlay';
 import { LightboxModal } from './components/PortfolioSections';
@@ -30,8 +27,6 @@ export function App() {
   const [nightMode, setNightMode] = useState<boolean>(false);
   const [forceOpenRoof, setForceOpenRoof] = useState<boolean>(false);
 
-  const [appearance, setAppearance] = useState<AvatarAppearance>(() => loadSavedAvatar());
-  const [showCreator, setShowCreator] = useState<boolean>(true);
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
   const [hoveredZone, setHoveredZone] = useState<ZoneId | null>(null);
@@ -40,23 +35,15 @@ export function App() {
   const [currentLocation, setCurrentLocation] = useState<string>('LUAR · Halaman Depan');
   const [fastTravelRequest, setFastTravelRequest] = useState<FastTravelRequest | null>(null);
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
-  const [dpadVector, setDpadVector] = useState<DpadVector>({ x: 0, z: 0 });
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [sceneReady, setSceneReady] = useState<boolean>(false);
+
+  // Zero-lag mutable ref shared between Free Fire-style Analog Joystick & 3D World loop
+  const analogRef = useRef<DpadVector>({ x: 0, z: 0 });
 
   useEffect(() => {
     setCurrentLocation(lang === 'id' ? 'LUAR · Halaman Depan' : 'OUTDOOR · Front Terrace');
   }, [lang]);
-
-  const handleAppearanceChange = (next: AvatarAppearance) => {
-    setAppearance(next);
-    saveAvatar(next);
-  };
-
-  const handleConfirmCreator = () => {
-    saveAvatar(appearance);
-    setShowCreator(false);
-  };
 
   const handleFastTravel = useCallback((zoneId: ZoneId) => {
     setActiveZone(null);
@@ -101,14 +88,13 @@ export function App() {
 
           <Suspense fallback={null}>
             <WorldCanvas
-              appearance={appearance}
               lang={lang}
               nightMode={nightMode}
               forceOpenRoof={forceOpenRoof}
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
               cameraCommand={cameraCommand}
-              dpadVector={dpadVector}
+              analogRef={analogRef}
               onOpenZone={handleOpenZone}
               onNearbyZoneChange={setNearbyZone}
               onHoverZoneChange={setHoveredZone}
@@ -129,26 +115,16 @@ export function App() {
             walkingToZone={walkingToZone}
             activeZone={activeZone}
             hasInteracted={hasInteracted}
+            analogRef={analogRef}
             onToggleLang={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
             onToggleNight={() => setNightMode((n) => !n)}
             onToggleRoof={() => setForceOpenRoof((r) => !r)}
-            onOpenCreator={() => setShowCreator(true)}
             onSwitchTo2D={() => setViewMode('2d')}
             onFastTravel={handleFastTravel}
             onOpenZoneNow={handleOpenZone}
             onCameraAction={handleCameraAction}
-            onDpadChange={setDpadVector}
+            onFirstInteraction={handleFirstInteraction}
           />
-
-          {showCreator && (
-            <AvatarCreatorModal
-              lang={lang}
-              appearance={appearance}
-              onChange={handleAppearanceChange}
-              onConfirm={handleConfirmCreator}
-              onSkip={() => setShowCreator(false)}
-            />
-          )}
 
           {activeZone && (
             <ShowcaseModal

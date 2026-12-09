@@ -1,108 +1,231 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import type { MutableRefObject } from 'react';
 import type { DpadVector } from '../scene3d/WorldScene';
 
 interface VirtualJoystickProps {
-  onChange: (vec: DpadVector) => void;
+  analogRef: MutableRefObject<DpadVector>;
+  onInteract?: () => void;
   ariaLabel: string;
 }
 
-const MAX_RADIUS = 32;
-const DEADZONE = 0.12;
+const MAX_RADIUS = 38;
+const DEADZONE = 0.06;
 
-export function VirtualJoystick({ onChange, ariaLabel }: VirtualJoystickProps) {
+/**
+ * Free Fire-style Floating Virtual Analog Joystick:
+ * - Generous bottom-left touch/mouse zone (164x164px)
+ * - Dynamic origin snaps smoothly to where your thumb lands
+ * - Direct DOM transform + mutable ref writes (ZERO React re-renders at 60-120Hz!)
+ * - Supports both mobile TouchEvent (passive: false) and desktop mouse drag
+ */
+export function VirtualJoystick({ analogRef, onInteract, ariaLabel }: VirtualJoystickProps) {
+  const zoneRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
-  const pointerIdRef = useRef<number | null>(null);
-  const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [active, setActive] = useState(false);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
 
-  const updateFromClient = (clientX: number, clientY: number) => {
-    const el = baseRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const rawDx = clientX - cx;
-    const rawDy = clientY - cy;
-    const dist = Math.hypot(rawDx, rawDy);
-    const clampedDist = Math.min(dist, MAX_RADIUS);
-    const angle = Math.atan2(rawDy, rawDx);
+  const activeTouchIdRef = useRef<number | null>(null);
+  const mouseActiveRef = useRef(false);
+  const originRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const interactedRef = useRef(false);
+  const onInteractRef = useRef(onInteract);
+  onInteractRef.current = onInteract;
 
-    const kx = dist > 0 ? Math.cos(angle) * clampedDist : 0;
-    const ky = dist > 0 ? Math.sin(angle) * clampedDist : 0;
-    setKnobOffset({ x: kx, y: ky });
+  useEffect(() => {
+    const zone = zoneRef.current;
+    const base = baseRef.current;
+    const knob = knobRef.current;
+    const arrow = arrowRef.current;
+    if (!zone || !base || !knob || !arrow) return;
 
-    const normMag = clampedDist / MAX_RADIUS;
-    if (normMag < DEADZONE) {
-      onChange({ x: 0, z: 0 });
-      return;
-    }
-    const scaled = (normMag - DEADZONE) / (1 - DEADZONE);
-    onChange({
-      x: Math.cos(angle) * scaled,
-      z: Math.sin(angle) * scaled,
-    });
-  };
+    const resetVisualAndVector = () => {
+      activeTouchIdRef.current = null;
+      mouseActiveRef.current = false;
+      analogRef.current.x = 0;
+      analogRef.current.z = 0;
 
-  const resetStick = () => {
-    pointerIdRef.current = null;
-    setActive(false);
-    setKnobOffset({ x: 0, y: 0 });
-    onChange({ x: 0, z: 0 });
-  };
+      base.style.transform = 'translate3d(0px, 0px, 0)';
+      base.style.opacity = '0.9';
+      knob.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      knob.style.backgroundColor = '#FFE66D';
+      arrow.style.opacity = '0';
+      zone.dataset.active = 'false';
+      zone.dataset.mag = '0';
+    };
+
+    const startAt = (clientX: number, clientY: number) => {
+      const rect = zone.getBoundingClientRect();
+      // Default resting center of base inside the 164x164 zone (bottom-left aligned)
+      const restCx = rect.left + 58;
+      const restCy = rect.bottom - 58;
+
+      // Clamp floating origin safely inside the zone so ring never clips offscreen
+      const ox = Math.max(rect.left + 44, Math.min(rect.right - 44, clientX));
+      const oy = Math.max(rect.top + 44, Math.min(rect.bottom - 44, clientY));
+      originRef.current = { x: ox, y: oy };
+
+      base.style.transform = `translate3d(${ox - restCx}px, ${oy - restCy}px, 0)`;
+      base.style.opacity = '1';
+      knob.style.transform = 'translate3d(0px, 0px, 0) scale(0.94)';
+      knob.style.backgroundColor = '#4ECDC4';
+      zone.dataset.active = 'true';
+
+      if (!interactedRef.current) {
+        interactedRef.current = true;
+        onInteractRef.current?.();
+      }
+      moveAt(clientX, clientY);
+    };
+
+    const moveAt = (clientX: number, clientY: number) => {
+      const rawDx = clientX - originRef.current.x;
+      const rawDy = clientY - originRef.current.y;
+      const dist = Math.hypot(rawDx, rawDy);
+      const clamped = Math.min(dist, MAX_RADIUS);
+      const angle = Math.atan2(rawDy, rawDx);
+
+      const kx = dist > 0.001 ? Math.cos(angle) * clamped : 0;
+      const ky = dist > 0.001 ? Math.sin(angle) * clamped : 0;
+      knob.style.transform = `translate3d(${kx}px, ${ky}px, 0) scale(0.94)`;
+
+      const normMag = clamped / MAX_RADIUS;
+      zone.dataset.mag = String(Math.round(normMag * 100));
+
+      if (normMag < DEADZONE) {
+        analogRef.current.x = 0;
+        analogRef.current.z = 0;
+        arrow.style.opacity = '0';
+        return;
+      }
+
+      // Smooth responsive analog curve (gentle precision near center, brisk sprint at edge)
+      const lin = (normMag - DEADZONE) / (1 - DEADZONE);
+      const curved = 0.25 * lin + 0.75 * lin * lin;
+      analogRef.current.x = Math.cos(angle) * curved;
+      analogRef.current.z = Math.sin(angle) * curved;
+
+      const deg = (angle * 180) / Math.PI + 90;
+      arrow.style.opacity = '1';
+      arrow.style.transform = `rotate(${deg}deg)`;
+    };
+
+    // --- Native Touch Handlers (passive: false for zero mobile scroll lag) ---
+    const onTouchStart = (e: TouchEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (activeTouchIdRef.current !== null) return;
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      activeTouchIdRef.current = touch.identifier;
+      startAt(touch.clientX, touch.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (activeTouchIdRef.current === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === activeTouchIdRef.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          moveAt(t.clientX, t.clientY);
+          break;
+        }
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (activeTouchIdRef.current === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchIdRef.current) {
+          resetVisualAndVector();
+          break;
+        }
+      }
+    };
+
+    // --- Desktop Mouse Handlers (isolated from 3D canvas camera orbit) ---
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      mouseActiveRef.current = true;
+      startAt(e.clientX, e.clientY);
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!mouseActiveRef.current) return;
+      e.stopPropagation();
+      moveAt(e.clientX, e.clientY);
+    };
+
+    const onMouseUp = () => {
+      if (!mouseActiveRef.current) return;
+      resetVisualAndVector();
+    };
+
+    zone.addEventListener('touchstart', onTouchStart, { passive: false });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('touchcancel', onTouchEnd);
+
+    zone.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', resetVisualAndVector);
+
+    return () => {
+      zone.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+
+      zone.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', resetVisualAndVector);
+      resetVisualAndVector();
+    };
+  }, [analogRef]);
 
   return (
     <div
-      ref={baseRef}
+      ref={zoneRef}
+      onPointerDown={(e) => e.stopPropagation()}
       role="slider"
       aria-label={ariaLabel}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round((Math.hypot(knobOffset.x, knobOffset.y) / MAX_RADIUS) * 100)}
-      tabIndex={0}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        pointerIdRef.current = e.pointerId;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setActive(true);
-        updateFromClient(e.clientX, e.clientY);
-      }}
-      onPointerMove={(e) => {
-        if (pointerIdRef.current !== e.pointerId) return;
-        e.stopPropagation();
-        updateFromClient(e.clientX, e.clientY);
-      }}
-      onPointerUp={(e) => {
-        if (pointerIdRef.current !== e.pointerId) return;
-        e.stopPropagation();
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-        resetStick();
-      }}
-      onPointerCancel={(e) => {
-        if (pointerIdRef.current !== e.pointerId) return;
-        resetStick();
-      }}
-      className="relative w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-full border-[2.5px] border-black bg-[#FFFDF7]/88 backdrop-blur-md nb-shadow select-none touch-none flex items-center justify-center cursor-grab active:cursor-grabbing"
+      aria-valuenow={0}
+      data-active="false"
+      data-mag="0"
+      className="relative w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      {/* Subtle 360-degree inner guide ring & cardinal dots */}
-      <div className="pointer-events-none absolute inset-2.5 rounded-full border border-dashed border-black/25" />
-      <span className="pointer-events-none absolute top-1.5 w-1.5 h-1.5 rounded-full bg-black/35" />
-      <span className="pointer-events-none absolute bottom-1.5 w-1.5 h-1.5 rounded-full bg-black/35" />
-      <span className="pointer-events-none absolute left-1.5 w-1.5 h-1.5 rounded-full bg-black/35" />
-      <span className="pointer-events-none absolute right-1.5 w-1.5 h-1.5 rounded-full bg-black/35" />
-
-      {/* Draggable Analog Thumb Knob */}
+      {/* Floating Circular Analog Ring resting at bottom-left of thumb zone */}
       <div
-        style={{
-          transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
-        }}
-        className={`pointer-events-none w-11 h-11 rounded-full border-[2.5px] border-black flex items-center justify-center transition-colors ${
-          active ? 'bg-[#4ECDC4] scale-95' : 'bg-[#FFE66D]'
-        } nb-shadow-sm`}
+        ref={baseRef}
+        style={{ opacity: 0.9 }}
+        className="pointer-events-none absolute left-3 bottom-3 w-[94px] h-[94px] rounded-full border-[2.5px] border-black bg-[#FFFDF7]/85 backdrop-blur-md nb-shadow flex items-center justify-center will-change-transform"
       >
-        <span className="w-3.5 h-3.5 rounded-full bg-black/15 border border-black/30" />
+        {/* Subtle Inner Track Ring */}
+        <div className="absolute inset-2 rounded-full border border-dashed border-black/25" />
+
+        {/* Live 360-Degree Directional Arc Indicator */}
+        <div
+          ref={arrowRef}
+          style={{ opacity: 0 }}
+          className="absolute inset-0 flex items-start justify-center pt-0.5 transition-opacity duration-75"
+        >
+          <span className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[8px] border-b-[#18181b]" />
+        </div>
+
+        {/* Smooth Draggable Analog Thumb Knob */}
+        <div
+          ref={knobRef}
+          style={{ backgroundColor: '#FFE66D' }}
+          className="w-11 h-11 rounded-full border-[2.5px] border-black flex items-center justify-center nb-shadow-sm will-change-transform"
+        >
+          <span className="w-3.5 h-3.5 rounded-full bg-black/15 border border-black/30" />
+        </div>
       </div>
     </div>
   );

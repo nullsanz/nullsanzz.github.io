@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ChibiAvatar } from './ChibiAvatar';
-import type { AvatarAppearance } from './avatarConfig';
+import { StudioCharacter } from './ChibiAvatar';
 import {
   DOOR_Z,
   ZONE_WAYPOINTS,
@@ -31,14 +31,13 @@ export interface DpadVector {
 }
 
 interface WorldCanvasProps {
-  appearance: AvatarAppearance;
   lang: Lang;
   nightMode: boolean;
   forceOpenRoof: boolean;
   activeZone: ZoneId | null;
   fastTravelRequest: FastTravelRequest | null;
   cameraCommand: CameraCommand | null;
-  dpadVector: DpadVector;
+  analogRef: MutableRefObject<DpadVector>;
   onOpenZone: (zoneId: ZoneId) => void;
   onNearbyZoneChange: (zoneId: ZoneId | null) => void;
   onHoverZoneChange: (zoneId: ZoneId | null) => void;
@@ -88,14 +87,13 @@ function WalkTargetMarker({ target }: { target: Vec2 }) {
 type WorldControllerProps = Omit<WorldCanvasProps, 'onSceneReady'>;
 
 function WorldController({
-  appearance,
   lang,
   nightMode,
   forceOpenRoof,
   activeZone,
   fastTravelRequest,
   cameraCommand,
-  dpadVector,
+  analogRef,
   onOpenZone,
   onNearbyZoneChange,
   onHoverZoneChange,
@@ -111,6 +109,13 @@ function WorldController({
   const pathRef = useRef<Vec2[]>([]);
   const pendingZoneRef = useRef<ZoneId | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
+
+  // Secondary anti-stuck watchdog for auto-walking
+  const progressAnchorRef = useRef<{ x: number; z: number; time: number }>({
+    x: 0.45,
+    z: 5.35,
+    time: 0,
+  });
 
   const azimuthRef = useRef(DEFAULT_AZIMUTH);
   const targetAzimuthRef = useRef(DEFAULT_AZIMUTH);
@@ -142,9 +147,6 @@ function WorldController({
   const lastLocRef = useRef<string>('');
   const activeZoneRef = useRef<ZoneId | null>(activeZone);
   activeZoneRef.current = activeZone;
-
-  const dpadRef = useRef<DpadVector>(dpadVector);
-  dpadRef.current = dpadVector;
 
   const [isWalking, setIsWalking] = useState(false);
   const walkingStateRef = useRef(false);
@@ -346,9 +348,11 @@ function WorldController({
       onOpenZone(zoneId);
       return;
     }
-    pathRef.current = computeWalkPath(posRef.current, wp.standAt);
+    const route = computeWalkPath(posRef.current, wp.standAt);
+    pathRef.current = route;
+    progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
     setPendingZone(zoneId);
-    setWalkTarget(wp.standAt);
+    setWalkTarget(route[route.length - 1] ?? wp.standAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fastTravelRequest, onOpenZone]);
 
@@ -356,10 +360,11 @@ function WorldController({
     if (activeZoneRef.current) return;
     if (!canTriggerClick(deltaPx)) return;
     onFirstInteraction?.();
-    const clamped = clampAvatarPosition(target.x, target.z, posRef.current.x, posRef.current.z);
-    pathRef.current = computeWalkPath(posRef.current, clamped);
+    const route = computeWalkPath(posRef.current, target);
+    pathRef.current = route;
+    progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
     setPendingZone(null);
-    setWalkTarget(clamped);
+    setWalkTarget(route[route.length - 1] ?? target);
   };
 
   const handleStationSelect = (zoneId: ZoneId) => {
@@ -374,29 +379,33 @@ function WorldController({
       onOpenZone(zoneId);
       return;
     }
-    pathRef.current = computeWalkPath(posRef.current, wp.standAt);
+    const route = computeWalkPath(posRef.current, wp.standAt);
+    pathRef.current = route;
+    progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
     setPendingZone(zoneId);
-    setWalkTarget(wp.standAt);
+    setWalkTarget(route[route.length - 1] ?? wp.standAt);
   };
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.08);
-    const speed = 6.4;
+    const maxSpeed = 6.6;
     let moved = false;
 
     if (!activeZoneRef.current) {
-      let inputX = dpadRef.current.x;
-      let inputZ = dpadRef.current.z;
+      let inputX = analogRef.current.x;
+      let inputZ = analogRef.current.z;
       const keys = keysRef.current;
       if (keys.has('KeyW') || keys.has('ArrowUp')) inputZ -= 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) inputZ += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) inputX -= 1;
       if (keys.has('KeyD') || keys.has('ArrowRight')) inputX += 1;
 
-      if (Math.abs(inputX) > 0.05 || Math.abs(inputZ) > 0.05) {
-        pathRef.current = [];
-        setPendingZone(null);
-        if (walkTarget) setWalkTarget(null);
+      if (Math.abs(inputX) > 0.03 || Math.abs(inputZ) > 0.03) {
+        if (pathRef.current.length > 0) {
+          pathRef.current = [];
+          setPendingZone(null);
+          setWalkTarget(null);
+        }
 
         const rawMag = Math.hypot(inputX, inputZ) || 1;
         const speedScale = Math.min(1, rawMag);
@@ -407,8 +416,8 @@ function WorldController({
         const worldDx = nx * cosA + nz * sinA;
         const worldDz = -nx * sinA + nz * cosA;
 
-        const targetX = posRef.current.x + worldDx * speed * speedScale * dt;
-        const targetZ = posRef.current.z + worldDz * speed * speedScale * dt;
+        const targetX = posRef.current.x + worldDx * maxSpeed * speedScale * dt;
+        const targetZ = posRef.current.z + worldDz * maxSpeed * speedScale * dt;
         const next = clampAvatarPosition(targetX, targetZ, posRef.current.x, posRef.current.z);
         const stepDist = Math.hypot(next.x - posRef.current.x, next.z - posRef.current.z);
         posRef.current = next;
@@ -418,17 +427,18 @@ function WorldController({
           Math.sin(targetYaw - yawRef.current),
           Math.cos(targetYaw - yawRef.current),
         );
-        yawRef.current += diff * Math.min(1, dt * 12);
-        moved = stepDist > 0.002;
+        yawRef.current += diff * Math.min(1, dt * 15);
+        moved = stepDist > 0.0015;
       } else if (pathRef.current.length > 0) {
         const nextWp = pathRef.current[0];
         const dx = nextWp.x - posRef.current.x;
         const dz = nextWp.z - posRef.current.z;
         const dist = Math.hypot(dx, dz);
 
-        if (dist <= 0.16) {
+        if (dist <= 0.18) {
           posRef.current = nextWp;
           pathRef.current.shift();
+          progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: performance.now() };
           if (pathRef.current.length === 0) {
             setWalkTarget(null);
             const pending = pendingZoneRef.current;
@@ -440,15 +450,17 @@ function WorldController({
             }
           }
         } else {
-          const step = Math.min(dist, speed * dt);
+          const step = Math.min(dist, maxSpeed * dt);
           const candidateX = posRef.current.x + (dx / dist) * step;
           const candidateZ = posRef.current.z + (dz / dist) * step;
-          posRef.current = clampAvatarPosition(
+          const next = clampAvatarPosition(
             candidateX,
             candidateZ,
             posRef.current.x,
             posRef.current.z,
           );
+          posRef.current = next;
+
           const targetYaw = Math.atan2(dx, dz);
           const diff = Math.atan2(
             Math.sin(targetYaw - yawRef.current),
@@ -456,6 +468,31 @@ function WorldController({
           );
           yawRef.current += diff * Math.min(1, dt * 14);
           moved = true;
+
+          // Secondary stuck-recovery watchdog: replan A* or complete cleanly if blocked > 450ms
+          const nowMs = performance.now();
+          if (nowMs - progressAnchorRef.current.time > 450) {
+            const traveled = Math.hypot(
+              posRef.current.x - progressAnchorRef.current.x,
+              posRef.current.z - progressAnchorRef.current.z,
+            );
+            progressAnchorRef.current = { x: posRef.current.x, z: posRef.current.z, time: nowMs };
+            if (traveled < 0.06) {
+              const finalGoal = pathRef.current[pathRef.current.length - 1];
+              const rem = Math.hypot(finalGoal.x - posRef.current.x, finalGoal.z - posRef.current.z);
+              if (rem < 1.1) {
+                pathRef.current = [];
+                setWalkTarget(null);
+                const pending = pendingZoneRef.current;
+                if (pending) {
+                  setPendingZone(null);
+                  onOpenZone(pending);
+                }
+              } else {
+                pathRef.current = computeWalkPath(posRef.current, finalGoal);
+              }
+            }
+          }
         }
       }
     }
@@ -487,10 +524,10 @@ function WorldController({
     const desiredLook = activeZoneRef.current
       ? new THREE.Vector3(
           ZONE_WAYPOINTS[activeZoneRef.current].lookAt.x,
-          1.3,
+          1.35,
           ZONE_WAYPOINTS[activeZoneRef.current].lookAt.z,
         )
-      : new THREE.Vector3(posRef.current.x, 1.15, posRef.current.z - 0.35);
+      : new THREE.Vector3(posRef.current.x, 1.25, posRef.current.z - 0.35);
 
     currentLookRef.current.lerp(desiredLook, Math.min(1, dt * 6));
 
@@ -562,22 +599,22 @@ function WorldController({
 
       {walkTarget && <WalkTargetMarker target={walkTarget} />}
 
+      {/* Bespoke High-Craft 3D Hero Visitor Character */}
       <group ref={playerGroupRef} position={[posRef.current.x, 0, posRef.current.z]}>
-        <ChibiAvatar appearance={appearance} walking={isWalking} />
+        <StudioCharacter variant="visitor" walking={isWalking} />
       </group>
     </>
   );
 }
 
 export function WorldCanvas({
-  appearance,
   lang,
   nightMode,
   forceOpenRoof,
   activeZone,
   fastTravelRequest,
   cameraCommand,
-  dpadVector,
+  analogRef,
   onOpenZone,
   onNearbyZoneChange,
   onHoverZoneChange,
@@ -624,14 +661,13 @@ export function WorldCanvas({
       />
 
       <WorldController
-        appearance={appearance}
         lang={lang}
         nightMode={nightMode}
         forceOpenRoof={forceOpenRoof}
         activeZone={activeZone}
         fastTravelRequest={fastTravelRequest}
         cameraCommand={cameraCommand}
-        dpadVector={dpadVector}
+        analogRef={analogRef}
         onOpenZone={onOpenZone}
         onNearbyZoneChange={onNearbyZoneChange}
         onHoverZoneChange={onHoverZoneChange}
@@ -639,42 +675,6 @@ export function WorldCanvas({
         onLocationChange={onLocationChange}
         onFirstInteraction={onFirstInteraction}
       />
-    </Canvas>
-  );
-}
-
-function TurntableAvatar({ appearance }: { appearance: AvatarAppearance }) {
-  const groupRef = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.85) * 0.52;
-    }
-  });
-
-  return (
-    <group position={[0, -0.78, 0]}>
-      <mesh position={[0, -0.04, 0]} receiveShadow>
-        <cylinderGeometry args={[0.78, 0.86, 0.08, 32]} />
-        <meshStandardMaterial color="#f2e4cc" roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.68, 0.75, 32]} />
-        <meshBasicMaterial color="#4ECDC4" transparent opacity={0.55} />
-      </mesh>
-      <group ref={groupRef}>
-        <ChibiAvatar appearance={appearance} />
-      </group>
-    </group>
-  );
-}
-
-export function AvatarPreviewCanvas({ appearance }: { appearance: AvatarAppearance }) {
-  return (
-    <Canvas dpr={[1, 1.5]} camera={{ fov: 32, position: [0, 0.44, 3.25] }} className="w-full h-full">
-      <color attach="background" args={['#edf6ec']} />
-      <hemisphereLight args={['#ffffff', '#94a3b8', 1.15]} />
-      <directionalLight position={[3, 5, 4]} intensity={1.35} />
-      <TurntableAvatar appearance={appearance} />
     </Canvas>
   );
 }
