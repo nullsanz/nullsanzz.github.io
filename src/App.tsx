@@ -130,9 +130,10 @@ export function App() {
       ) : (
         <div className="relative w-screen h-screen overflow-hidden bg-[#9ed4ef]">
           {!sceneReady && (
-            <div className="fixed inset-0 z-10 flex flex-col items-center justify-center bg-[#FFFDF7] pointer-events-none">
-              <div className="px-4 py-2 rounded-xl border-[2.5px] border-black bg-[#FFE66D] nb-shadow-sm font-black text-sm">
-                {lang === 'id' ? 'Memuat Kantor Virtual 3D...' : 'Loading 3D Virtual Studio...'}
+            <div className="fixed inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50 to-slate-100 pointer-events-none">
+              <div className="glass-hud inline-flex items-center gap-3 px-5 py-3 rounded-2xl text-slate-800 font-bold text-sm">
+                <span className="w-4 h-4 rounded-full border-2 border-teal-500 border-t-transparent animate-spin" />
+                <span>{lang === 'id' ? 'Memuat Kantor Virtual 3D...' : 'Loading 3D Virtual Studio...'}</span>
               </div>
             </div>
           )}

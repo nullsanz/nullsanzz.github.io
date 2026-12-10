@@ -219,46 +219,41 @@ export function NpcSpeechBillboard({
         ctx.closePath();
       };
 
-      ctx.fillStyle = '#18181b';
-      drawRoundRect(rx + 6, ry + 6, bw, bh, rad);
-      ctx.fill();
-
-      ctx.fillStyle = '#FFFDF7';
-      drawRoundRect(rx, ry, bw, bh, rad);
-      ctx.fill();
-
+      // Soft spatial frosted bubble (zero harsh black offset shadows)
       ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       drawRoundRect(rx, ry, bw, bh, rad);
-      ctx.clip();
-      ctx.fillStyle = accent;
-      ctx.fillRect(rx, ry, bw, 18);
+      ctx.fill();
       ctx.restore();
 
-      ctx.strokeStyle = '#18181b';
-      ctx.lineWidth = 7;
+      // Delicate bottom pointer tail
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 16, ry + bh - 2);
+      ctx.lineTo(w / 2 + 16, ry + bh - 2);
+      ctx.lineTo(w / 2, ry + bh + 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle hairline specular rim
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+      ctx.lineWidth = 3;
       drawRoundRect(rx, ry, bw, bh, rad);
       ctx.stroke();
 
-      ctx.fillStyle = '#FFFDF7';
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 20, ry + bh - 3);
-      ctx.lineTo(w / 2 + 20, ry + bh - 3);
-      ctx.lineTo(w / 2, ry + bh + 28);
-      ctx.closePath();
+      // Slim colored accent pill indicator on top-center
+      ctx.fillStyle = accent;
+      drawRoundRect(w / 2 - 44, ry + 10, 88, 8, 4);
       ctx.fill();
-      ctx.strokeStyle = '#18181b';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 18, ry + bh);
-      ctx.lineTo(w / 2, ry + bh + 28);
-      ctx.lineTo(w / 2 + 18, ry + bh);
-      ctx.stroke();
 
-      ctx.fillStyle = '#18181b';
-      ctx.font = '900 38px Nunito, system-ui, sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 36px Nunito, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, ry + bh * 0.56);
+      ctx.fillText(text, w / 2, ry + bh * 0.58);
     },
     [text, accent],
     512,

@@ -46,36 +46,41 @@ export function ShowcaseModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-2.5 sm:p-5"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 backdrop-blur-md p-2.5 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={meta.label[lang]}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black nb-shadow rounded-2xl overflow-hidden"
+        className="w-full max-w-4xl max-h-[88vh] flex flex-col glass-sheet rounded-3xl overflow-hidden animate-soft-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky Modal Header */}
+        {/* Soft Tinted Frosted Header */}
         <div
-          style={{ backgroundColor: meta.accent }}
-          className="flex items-center justify-between gap-2 px-4 py-3 border-b-[3px] border-black shrink-0"
+          style={{
+            background: `linear-gradient(135deg, ${meta.accent}28 0%, rgba(255,255,255,0.85) 68%)`,
+          }}
+          className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-200/80 shrink-0"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl border-2 border-black bg-white flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              style={{ backgroundColor: `${meta.accent}30` }}
+              className="w-10 h-10 rounded-2xl ring-1 ring-slate-900/10 flex items-center justify-center shrink-0 text-slate-900"
+            >
               <ZoneIcon zoneId={zoneId} className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <div className="text-[10px] font-mono-tech font-bold uppercase tracking-wider text-zinc-900/80">
+              <div className="text-[10px] font-mono-tech font-bold uppercase tracking-widest text-slate-500">
                 {meta.area === 'outdoor'
                   ? lang === 'id'
-                    ? 'Area Luar Kantor'
-                    : 'Outdoor Area'
+                    ? 'Area Luar Studio'
+                    : 'Outdoor Terrace'
                   : lang === 'id'
                     ? 'Ruang Dalam Studio'
                     : 'Inside Studio'}
               </div>
-              <h2 className="text-base sm:text-lg font-black text-zinc-900 truncate">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 truncate tracking-tight">
                 {meta.label[lang]}
               </h2>
             </div>
@@ -85,7 +90,7 @@ export function ShowcaseModal({
             <button
               type="button"
               onClick={() => onSelectZone(prevZone)}
-              className="w-8 h-8 rounded-lg border-2 border-black bg-white hover:bg-zinc-100 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white/80 hover:bg-white ring-1 ring-slate-900/10 text-slate-700 hover:text-slate-900 flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               title={ZONE_WAYPOINTS[prevZone].shortLabel[lang]}
               aria-label="Previous station"
             >
@@ -94,7 +99,7 @@ export function ShowcaseModal({
             <button
               type="button"
               onClick={() => onSelectZone(nextZone)}
-              className="w-8 h-8 rounded-lg border-2 border-black bg-white hover:bg-zinc-100 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white/80 hover:bg-white ring-1 ring-slate-900/10 text-slate-700 hover:text-slate-900 flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               title={ZONE_WAYPOINTS[nextZone].shortLabel[lang]}
               aria-label="Next station"
             >
@@ -103,7 +108,7 @@ export function ShowcaseModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border-2 border-black bg-white hover:bg-[#FF6B6B] hover:text-white flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white/80 hover:bg-rose-500 hover:text-white ring-1 ring-slate-900/10 text-slate-700 flex items-center justify-center cursor-pointer shadow-xs transition-colors"
               aria-label="Close panel"
             >
               <X className="w-4 h-4" />
@@ -112,7 +117,7 @@ export function ShowcaseModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto nb-scroll p-4 sm:p-5">
+        <div className="flex-1 overflow-y-auto glass-scroll p-4 sm:p-6 bg-slate-50/45">
           {zoneId === 'about' && <AboutSection lang={lang} />}
           {zoneId === 'process' && <ProcessSection lang={lang} />}
           {zoneId === 'skills' && <SkillsSection />}

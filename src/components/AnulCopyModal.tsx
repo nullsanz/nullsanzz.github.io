@@ -42,53 +42,57 @@ export function AnulCopyModal({ lang, onClose }: AnulCopyModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Anul Copy Centre"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border-[3px] border-black bg-[#FAF7EE] nb-shadow overflow-hidden"
+        className="w-full max-w-lg rounded-3xl glass-sheet overflow-hidden animate-soft-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Bright Print Studio Signature Green Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-[#00983A] border-b-[3px] border-black text-white">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl border-2 border-black bg-[#FFE600] text-[#141210] flex items-center justify-center nb-shadow-sm shrink-0">
+        {/* Modern Emerald Studio Header */}
+        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-gradient-to-r from-[#00983A] to-emerald-600 text-white">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-2xl bg-white/18 backdrop-blur-sm ring-1 ring-white/30 text-[#FFE600] flex items-center justify-center shrink-0">
               <Printer className="w-5 h-5" />
             </span>
             <div>
-              <div className="text-[10px] font-mono-tech font-extrabold uppercase tracking-wider text-[#FFE600]">
-                {isId ? 'USAHA KELUARGA • PARTNER STUDIO' : 'FAMILY BUSINESS • STUDIO PARTNER'}
+              <div className="text-[10px] font-mono-tech font-bold uppercase tracking-widest text-emerald-100">
+                {isId ? 'Usaha Keluarga • Partner Studio' : 'Family Business • Studio Partner'}
               </div>
-              <h2 className="text-base sm:text-lg font-black leading-tight">Anul Copy Centre</h2>
+              <h2 className="text-base sm:text-lg font-extrabold leading-tight tracking-tight">
+                Anul Copy Centre
+              </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border-2 border-black bg-[#FAF7EE] text-black hover:bg-[#FFE600] flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4">
-          <p className="text-xs sm:text-sm font-semibold text-zinc-800 leading-relaxed">
+        <div className="p-5 space-y-4">
+          <p className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
             {isId
               ? 'Pusat fotokopi, percetakan dokumen, jilid buku, cetak kartu PVC, dan ATK milik keluarga Lukman di Karawang. Website katalog, sistem layanan, serta automasi cetaknya dirancang langsung oleh Lukman.'
               : "Lukman's family-owned photocopy, document printing, book binding, PVC ID card & stationery centre in Karawang — with its web catalog and print automation built directly by Lukman."}
           </p>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-[#FFE600] text-[#141210] text-xs font-black">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span>{isId ? '2 Cabang: Jatisari & Cikalongsari, Karawang' : '2 Branches: Jatisari & Cikalongsari, Karawang'}</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 ring-1 ring-amber-300/60 text-amber-900 text-xs font-bold">
+            <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>
+              {isId ? '2 Cabang: Jatisari & Cikalongsari, Karawang' : '2 Branches: Jatisari & Cikalongsari, Karawang'}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {services.map((srv) => (
               <div
                 key={srv}
-                className="flex items-start gap-2 px-3 py-2 rounded-xl border-2 border-black bg-white text-xs font-bold text-zinc-900"
+                className="flex items-start gap-2 px-3.5 py-2.5 rounded-2xl glass-card text-xs font-semibold text-slate-700"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#00983A] shrink-0 mt-0.5" />
                 <span>{srv}</span>
@@ -100,7 +104,7 @@ export function AnulCopyModal({ lang, onClose }: AnulCopyModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-zinc-100 text-xs font-black cursor-pointer"
+              className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
             >
               {isId ? 'Tutup' : 'Close'}
             </button>
@@ -108,7 +112,7 @@ export function AnulCopyModal({ lang, onClose }: AnulCopyModalProps) {
               href={ANUL_COPY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-[#00983A] hover:bg-[#007e30] text-white font-black text-xs sm:text-sm nb-shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#00983A] to-emerald-600 hover:brightness-105 text-white font-bold text-xs sm:text-sm shadow-[0_10px_24px_-6px_rgba(0,152,58,0.5)] transition-transform hover:-translate-y-0.5"
             >
               <span>{isId ? 'Buka Web Anul Copy Centre' : 'Visit Anul Copy Centre'}</span>
               <ExternalLink className="w-4 h-4" />

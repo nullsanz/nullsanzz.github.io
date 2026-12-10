@@ -45,9 +45,10 @@ export function VirtualJoystick({ analogRef, onInteract, ariaLabel }: VirtualJoy
       analogRef.current.z = 0;
 
       base.style.transform = 'translate3d(0px, 0px, 0)';
-      base.style.opacity = '0.9';
+      base.style.opacity = '0.86';
       knob.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-      knob.style.backgroundColor = '#FFE66D';
+      knob.style.backgroundColor = 'rgba(255, 255, 255, 0.92)';
+      knob.style.boxShadow = '0 6px 18px rgba(15, 23, 42, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.95)';
       arrow.style.opacity = '0';
       zone.dataset.active = 'false';
       zone.dataset.mag = '0';
@@ -67,7 +68,8 @@ export function VirtualJoystick({ analogRef, onInteract, ariaLabel }: VirtualJoy
       base.style.transform = `translate3d(${ox - restCx}px, ${oy - restCy}px, 0)`;
       base.style.opacity = '1';
       knob.style.transform = 'translate3d(0px, 0px, 0) scale(0.94)';
-      knob.style.backgroundColor = '#4ECDC4';
+      knob.style.backgroundColor = '#14b8a6';
+      knob.style.boxShadow = '0 0 20px rgba(20, 184, 166, 0.55), 0 4px 12px rgba(15, 23, 42, 0.2)';
       zone.dataset.active = 'true';
 
       if (!interactedRef.current) {
@@ -200,31 +202,34 @@ export function VirtualJoystick({ analogRef, onInteract, ariaLabel }: VirtualJoy
       data-mag="0"
       className="relative w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      {/* Floating Circular Analog Ring resting at bottom-left of thumb zone */}
+      {/* Sleek Translucent Frosted Game Analog Ring */}
       <div
         ref={baseRef}
-        style={{ opacity: 0.9 }}
-        className="pointer-events-none absolute left-3 bottom-3 w-[94px] h-[94px] rounded-full border-[2.5px] border-black bg-[#FFFDF7]/85 backdrop-blur-md nb-shadow flex items-center justify-center will-change-transform"
+        style={{ opacity: 0.86 }}
+        className="pointer-events-none absolute left-3 bottom-3 w-[94px] h-[94px] rounded-full border border-white/75 bg-white/35 backdrop-blur-md shadow-[0_10px_28px_rgba(15,23,42,0.2),inset_0_1px_1px_rgba(255,255,255,0.85)] flex items-center justify-center will-change-transform"
       >
         {/* Subtle Inner Track Ring */}
-        <div className="absolute inset-2 rounded-full border border-dashed border-black/25" />
+        <div className="absolute inset-2.5 rounded-full border border-dashed border-slate-900/15" />
 
-        {/* Live 360-Degree Directional Arc Indicator */}
+        {/* Live 360-Degree Directional Glow Indicator */}
         <div
           ref={arrowRef}
           style={{ opacity: 0 }}
-          className="absolute inset-0 flex items-start justify-center pt-0.5 transition-opacity duration-75"
+          className="absolute inset-0 flex items-start justify-center pt-1 transition-opacity duration-75"
         >
-          <span className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[8px] border-b-[#18181b]" />
+          <span className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-b-[7px] border-b-teal-500 drop-shadow-[0_0_4px_rgba(20,184,166,0.7)]" />
         </div>
 
-        {/* Smooth Draggable Analog Thumb Knob */}
+        {/* Smooth Draggable Frosted Thumb Knob */}
         <div
           ref={knobRef}
-          style={{ backgroundColor: '#FFE66D' }}
-          className="w-11 h-11 rounded-full border-[2.5px] border-black flex items-center justify-center nb-shadow-sm will-change-transform"
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.92)',
+            boxShadow: '0 6px 18px rgba(15, 23, 42, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
+          }}
+          className="w-11 h-11 rounded-full border border-white/90 flex items-center justify-center will-change-transform transition-colors duration-100"
         >
-          <span className="w-3.5 h-3.5 rounded-full bg-black/15 border border-black/30" />
+          <span className="w-3.5 h-3.5 rounded-full bg-slate-900/10 ring-1 ring-slate-900/10" />
         </div>
       </div>
     </div>
