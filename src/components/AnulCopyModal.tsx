@@ -57,7 +57,7 @@ export function AnulCopyModal({ lang, onClose }: AnulCopyModalProps) {
             </span>
             <div>
               <div className="text-[10px] font-mono-tech font-bold uppercase tracking-widest text-emerald-100">
-                {isId ? 'Usaha Keluarga • Partner Studio' : 'Family Business • Studio Partner'}
+                {isId ? 'Toko Fotokopi & Percetakan • Bisnis Saya' : 'Print & Copy Shop • My Business'}
               </div>
               <h2 className="text-base sm:text-lg font-extrabold leading-tight tracking-tight">
                 Anul Copy Centre
@@ -77,8 +77,8 @@ export function AnulCopyModal({ lang, onClose }: AnulCopyModalProps) {
         <div className="p-5 space-y-4">
           <p className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
             {isId
-              ? 'Pusat fotokopi, percetakan dokumen, jilid buku, cetak kartu PVC, dan ATK milik keluarga Lukman di Karawang. Website katalog, sistem layanan, serta automasi cetaknya dirancang langsung oleh Lukman.'
-              : "Lukman's family-owned photocopy, document printing, book binding, PVC ID card & stationery centre in Karawang — with its web catalog and print automation built directly by Lukman."}
+              ? 'Anul Copy Centre adalah toko fotokopi, percetakan dokumen, jilid buku, cetak kartu PVC, dan ATK yang saya miliki di Karawang. Mulai dari layanan cetak harian hingga website katalog dan sistem automasinya saya bangun langsung.'
+              : 'Anul Copy Centre is my own photocopy, document printing, book binding, PVC ID card & stationery shop in Karawang — complete with its web catalog and print automation system that I built directly.'}
           </p>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 ring-1 ring-amber-300/60 text-amber-900 text-xs font-bold">

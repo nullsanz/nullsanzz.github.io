@@ -13,8 +13,20 @@ interface StudioHouseUpperProps {
   isCutaway: boolean;
 }
 
+function easeInOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+function easeInBackSoft(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  // Smooth ease-in-out with a very gentle cushioned settle at both ends
+  return c * c * c * (c * (c * 6 - 15) + 10);
+}
+
 export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProps) {
-  const groupRef = useRef<THREE.Group>(null);
+  const wallGroupRef = useRef<THREE.Group>(null);
+  const roofGroupRef = useRef<THREE.Group>(null);
   const progressRef = useRef(isCutaway ? 1 : 0);
 
   // Triangular gable end wall geometry (fits width 10.7m, peak height 2.55m)
@@ -53,18 +65,38 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
   );
 
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
     const target = isCutaway ? 1 : 0;
-    progressRef.current = THREE.MathUtils.lerp(
-      progressRef.current,
-      target,
-      Math.min(1, delta * 7.5),
-    );
-    if (groupRef.current) {
-      const p = progressRef.current;
-      groupRef.current.visible = p < 0.96;
-      groupRef.current.position.y = p * 3.6;
-      const sc = 1 - p * 0.06;
-      groupRef.current.scale.set(sc, 1 - p * 0.25, sc);
+    const durationSec = 0.68;
+    const step = dt / durationSec;
+    if (progressRef.current < target) {
+      progressRef.current = Math.min(target, progressRef.current + step);
+    } else if (progressRef.current > target) {
+      progressRef.current = Math.max(target, progressRef.current - step);
+    }
+
+    const p = progressRef.current;
+
+    // Stage 1: Roof assembly lifts first cleanly above the camera frustum with graceful diorama tilt
+    const roofNorm = Math.max(0, Math.min(1, p / 0.84));
+    const roofMove = easeInBackSoft(roofNorm);
+    const roofTilt = easeInOutCubic(roofNorm);
+    if (roofGroupRef.current) {
+      roofGroupRef.current.visible = roofNorm < 0.995;
+      roofGroupRef.current.position.y = roofMove * 8.2;
+      roofGroupRef.current.rotation.x = -roofTilt * 0.12;
+      const rsc = 1 - roofMove * 0.14;
+      roofGroupRef.current.scale.set(rsc, rsc, rsc);
+    }
+
+    // Stage 2: Upper wall band glides smoothly 90ms behind the roof (reverse order when closing!)
+    const wallNorm = Math.max(0, Math.min(1, (p - 0.14) / 0.86));
+    const wallMove = easeInBackSoft(wallNorm);
+    if (wallGroupRef.current) {
+      wallGroupRef.current.visible = wallNorm < 0.995;
+      wallGroupRef.current.position.y = wallMove * 7.6;
+      const wsc = 1 - wallMove * 0.12;
+      wallGroupRef.current.scale.set(wsc, wsc, wsc);
     }
   });
 
@@ -74,7 +106,8 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
   const woodTint = solar.ambientTint.wood;
 
   return (
-    <group ref={groupRef}>
+    <group>
+      <group ref={wallGroupRef}>
       {/* === UPPER STORY WALL BAND (y: 3.0 -> 4.35) === */}
       {/* North Back Upper Wall */}
       <mesh position={[0, 3.68, -8.2]} castShadow receiveShadow>
@@ -221,7 +254,9 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
         ))}
         {nightMode && <pointLight position={[0, -0.25, 0.1]} color="#fef08a" intensity={2.6} distance={6} />}
       </group>
+      </group>
 
+      <group ref={roofGroupRef}>
       {/* === LEFT & RIGHT TRIANGULAR GABLE INFILL WALLS === */}
       <mesh
         geometry={gableGeo}
@@ -333,6 +368,7 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
         <RoundedBox args={[1.24, 0.18, 1.24]} radius={0.03} position={[0, 1.02, 0]} castShadow>
           <meshStandardMaterial map={pbr.paver.map} color="#cbd5e1" roughness={0.82} />
         </RoundedBox>
+      </group>
       </group>
     </group>
   );

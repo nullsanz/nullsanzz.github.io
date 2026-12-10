@@ -1,3 +1,6 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { Lang } from '../../data/portfolioData';
 import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
@@ -427,7 +430,7 @@ export function TreeProp({
         />
       </mesh>
       <mesh position={[0, 1.72, 0]} castShadow>
-        <dodecahedronGeometry args={[0.88, 2]} />
+        <dodecahedronGeometry args={[0.88, 1]} />
         <meshStandardMaterial
           map={pbr.foliageLeaf.map}
           bumpMap={pbr.foliageLeaf.bumpMap}
@@ -437,7 +440,7 @@ export function TreeProp({
         />
       </mesh>
       <mesh position={[0.46, 1.38, 0.3]} castShadow>
-        <dodecahedronGeometry args={[0.56, 2]} />
+        <dodecahedronGeometry args={[0.56, 1]} />
         <meshStandardMaterial
           map={pbr.foliageLeaf.map}
           bumpMap={pbr.foliageLeaf.bumpMap}
@@ -447,7 +450,7 @@ export function TreeProp({
         />
       </mesh>
       <mesh position={[-0.44, 1.46, -0.24]} castShadow>
-        <dodecahedronGeometry args={[0.54, 2]} />
+        <dodecahedronGeometry args={[0.54, 1]} />
         <meshStandardMaterial
           map={pbr.foliageLeaf.map}
           bumpMap={pbr.foliageLeaf.bumpMap}
@@ -457,7 +460,7 @@ export function TreeProp({
         />
       </mesh>
       <mesh position={[0.1, 2.22, -0.1]} castShadow>
-        <dodecahedronGeometry args={[0.5, 2]} />
+        <dodecahedronGeometry args={[0.5, 1]} />
         <meshStandardMaterial
           map={pbr.foliageLeaf.map}
           bumpMap={pbr.foliageLeaf.bumpMap}
@@ -683,25 +686,65 @@ export function NeighborhoodPerimeter({
         <meshStandardMaterial map={pbr.paver.map} color={nightMode ? '#64748b' : '#cbd5e1'} roughness={0.8} />
       </RoundedBox>
 
-      {/* Cozy Park Benches across the Street */}
-      {([-8.5, 8.5] as const).map((bx) => (
+      {/* Cozy Park Benches + Trash Bins + Flower Planters across the Street (lightweight box geometries for 60fps mobile) */}
+      {([-22, -8.5, 0.2, 8.5, 22] as const).map((bx, idx) => (
         <group key={bx} position={[bx, 0, 12.6]} rotation={[0, Math.PI, 0]}>
-          <RoundedBox args={[1.8, 0.08, 0.48]} radius={0.02} position={[0, 0.44, 0]} castShadow>
-            <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.7} />
-          </RoundedBox>
-          <RoundedBox args={[1.8, 0.36, 0.07]} radius={0.02} position={[0, 0.68, -0.22]} rotation={[-0.15, 0, 0]} castShadow>
-            <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.7} />
-          </RoundedBox>
+          <mesh position={[0, 0.44, 0]} castShadow>
+            <boxGeometry args={[1.8, 0.08, 0.48]} />
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.68, -0.22]} rotation={[-0.15, 0, 0]} castShadow>
+            <boxGeometry args={[1.8, 0.36, 0.07]} />
+            <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.7} />
+          </mesh>
           {([-0.72, 0.72] as const).map((lx) => (
             <mesh key={lx} position={[lx, 0.22, 0]} castShadow>
               <boxGeometry args={[0.08, 0.44, 0.42]} />
-              <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.5} roughness={0.45} />
+              <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.45} />
             </mesh>
           ))}
+          {idx % 2 === 0 ? (
+            <group position={[1.22, 0, 0.04]}>
+              <mesh position={[0, 0.28, 0]}>
+                <cylinderGeometry args={[0.17, 0.14, 0.56, 10]} />
+                <meshStandardMaterial color="#0f766e" metalness={0.35} roughness={0.48} />
+              </mesh>
+              <mesh position={[0, 0.58, 0]}>
+                <cylinderGeometry args={[0.19, 0.19, 0.06, 10]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.45} />
+              </mesh>
+            </group>
+          ) : (
+            <group position={[-1.25, 0, 0.02]}>
+              <mesh position={[0, 0.17, 0]}>
+                <boxGeometry args={[0.52, 0.34, 0.46]} />
+                <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.74} />
+              </mesh>
+              <mesh position={[0, 0.42, 0]}>
+                <dodecahedronGeometry args={[0.24, 0]} />
+                <meshStandardMaterial map={pbr.foliageLeaf.map} color="#58a64c" roughness={0.84} />
+              </mesh>
+              <mesh position={[0.08, 0.55, 0.06]}>
+                <sphereGeometry args={[0.055, 6, 6]} />
+                <meshStandardMaterial color="#fb7185" roughness={0.55} />
+              </mesh>
+              <mesh position={[-0.09, 0.52, -0.04]}>
+                <sphereGeometry args={[0.05, 6, 6]} />
+                <meshStandardMaterial color="#FFE66D" roughness={0.55} />
+              </mesh>
+            </group>
+          )}
         </group>
       ))}
 
-      {/* Extended Surrounding Trees framing both sides of the open avenue into fog */}
+      {/* Cozy Seated Neighbor relaxing on the Opposite Park Bench */}
+      <SeatedNeighbor position={[8.25, 0.44, 12.56]} rotationY={Math.PI} shirtColor="#f97316" pantsColor="#334155" hairColor="#1e1b18" />
+      <SeatedNeighbor position={[-8.75, 0.44, 12.56]} rotationY={Math.PI} shirtColor="#38bdf8" pantsColor="#1e293b" hairColor="#3b2820" />
+
+      {/* Living Animated Pedestrians Strolling along the Opposite Boulevard Sidewalk */}
+      <NeighborhoodStrollers />
+
+      {/* Extended Surrounding Trees framing both sides of the open avenue & neighbor yards */}
       {(
         [
           [-15.5, 0, 4.8, 1.25],
@@ -722,6 +765,19 @@ export function NeighborhoodPerimeter({
           [26, 0, 13.9, 1.28],
           [-44, 0, 13.9, 1.32],
           [44, 0, 13.9, 1.32],
+          // Additional lush yard trees around flanking & opposite neighbor houses
+          [-16.2, 0, -1.8, 1.05],
+          [16.2, 0, -1.4, 1.08],
+          [-27.8, 0, -10.5, 1.3],
+          [27.8, 0, -10.2, 1.26],
+          [-10.2, 0, 18.8, 1.18],
+          [10.8, 0, 18.6, 1.22],
+          [-28.5, 0, 19.2, 1.28],
+          [28.5, 0, 19.2, 1.25],
+          [-13.5, 0, -19.5, 1.32],
+          [12.5, 0, -19.2, 1.3],
+          [-33.5, 0, 3.6, 1.18],
+          [33.5, 0, 3.6, 1.2],
         ] as const
       ).map(([tx, ty, tz, sc], idx) => (
         <TreeProp key={idx} position={[tx, ty, tz]} scale={sc} pbr={pbr} />
@@ -816,7 +872,7 @@ export function NeighborhoodPerimeter({
               <meshStandardMaterial map={pbr.brickWall.map} bumpMap={pbr.brickWall.bumpMap} roughness={0.88} />
             </RoundedBox>
 
-            {/* Walnut Front Door + Porch Canopy facing the Street */}
+            {/* Walnut Front Door + Porch Canopy + Lively Front Yard Props facing the Street */}
             <group position={[0, 0, frontZ]} rotation={[0, frontRotY, 0]}>
               <RoundedBox args={[1.38, 2.28, 0.14]} radius={0.03} position={[0, 1.14, 0]}>
                 <meshStandardMaterial map={pbr.furnitureWalnut.map} bumpMap={pbr.furnitureWalnut.bumpMap} roughness={0.68} />
@@ -831,6 +887,89 @@ export function NeighborhoodPerimeter({
               <RoundedBox args={[1.95, 0.14, 0.78]} radius={0.03} position={[0, 2.42, 0.36]} rotation={[0.12, 0, 0]}>
                 <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
               </RoundedBox>
+
+              {/* Paved Stone Front Porch & Garden Walkway (lightweight boxGeometry for crisp 60fps!) */}
+              <mesh position={[0, 0.03, 0.6]} receiveShadow>
+                <boxGeometry args={[2.5, 0.06, 1.1]} />
+                <meshStandardMaterial map={pbr.paver.map} color={nightMode ? '#7c7872' : '#e2e8f0'} roughness={0.86} />
+              </mesh>
+              <mesh position={[0, 0.02, 2.25]} receiveShadow>
+                <boxGeometry args={[1.35, 0.04, 2.45]} />
+                <meshStandardMaterial map={pbr.paver.map} color={nightMode ? '#76736d' : '#cbd5e1'} roughness={0.88} />
+              </mesh>
+
+              {/* Hero Front Yard Props on the 6 nearest visible neighborhood houses */}
+              {Math.abs(b.pos[0]) <= 24 && (
+                <>
+                  {/* Porch Planter Pots */}
+                  {([-1.08, 1.08] as const).map((px) => (
+                    <group key={px} position={[px, 0.06, 0.56]}>
+                      <mesh position={[0, 0.14, 0]}>
+                        <cylinderGeometry args={[0.16, 0.12, 0.28, 10]} />
+                        <meshStandardMaterial color={px < 0 ? '#d97757' : '#4ECDC4'} roughness={0.76} />
+                      </mesh>
+                      <mesh position={[0, 0.36, 0]}>
+                        <dodecahedronGeometry args={[0.2, 0]} />
+                        <meshStandardMaterial map={pbr.foliageLeaf.map} color="#58a64c" roughness={0.84} />
+                      </mesh>
+                    </group>
+                  ))}
+
+                  {/* Front Yard Wooden Patio Chair Set + Small Tea Table */}
+                  <group position={[2.65, 0, 1.25]}>
+                    <mesh position={[0, 0.44, 0]}>
+                      <cylinderGeometry args={[0.36, 0.36, 0.05, 10]} />
+                      <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.68} />
+                    </mesh>
+                    <mesh position={[0, 0.22, 0]}>
+                      <cylinderGeometry args={[0.04, 0.05, 0.44, 8]} />
+                      <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.45} />
+                    </mesh>
+                    {([-0.68, 0.68] as const).map((cx) => (
+                      <group key={cx} position={[cx, 0, 0.04]} rotation={[0, cx < 0 ? 0.45 : -0.45, 0]}>
+                        <mesh position={[0, 0.38, 0]}>
+                          <boxGeometry args={[0.42, 0.06, 0.4]} />
+                          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.72} />
+                        </mesh>
+                        <mesh position={[0, 0.58, -0.18]}>
+                          <boxGeometry args={[0.42, 0.38, 0.05]} />
+                          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.72} />
+                        </mesh>
+                        {([-0.16, 0.16] as const).map((lx) => (
+                          <mesh key={lx} position={[lx, 0.19, 0]}>
+                            <boxGeometry args={[0.045, 0.38, 0.32]} />
+                            <meshStandardMaterial color="#334155" roughness={0.5} />
+                          </mesh>
+                        ))}
+                      </group>
+                    ))}
+                  </group>
+
+                  {/* Left Yard Flowering Shrub Hedge + Colorful Mailbox */}
+                  <group position={[-2.65, 0, 1.1]}>
+                    <mesh position={[0, 0.31, 0]}>
+                      <boxGeometry args={[1.9, 0.62, 0.65]} />
+                      <meshStandardMaterial map={pbr.foliageLeaf.map} color={hedgeColor} roughness={0.86} />
+                    </mesh>
+                    {([-0.55, 0.05, 0.58] as const).map((fx, fi) => (
+                      <mesh key={fx} position={[fx, 0.62, 0.14]}>
+                        <sphereGeometry args={[0.065, 6, 6]} />
+                        <meshStandardMaterial color={fi === 1 ? '#FFE66D' : '#fb7185'} roughness={0.55} />
+                      </mesh>
+                    ))}
+                  </group>
+                  <group position={[-1.12, 0, 2.35]}>
+                    <mesh position={[0, 0.52, 0]}>
+                      <boxGeometry args={[0.08, 1.04, 0.08]} />
+                      <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.74} />
+                    </mesh>
+                    <mesh position={[0, 1.08, 0.04]}>
+                      <boxGeometry args={[0.24, 0.22, 0.38]} />
+                      <meshStandardMaterial color={idx % 2 === 0 ? '#ef4444' : '#0ea5e9'} roughness={0.45} />
+                    </mesh>
+                  </group>
+                </>
+              )}
             </group>
 
             {/* Framed Mullion Windows with Glowing Night Interior */}
@@ -879,6 +1018,192 @@ export function NeighborhoodPerimeter({
             roughness={0.94}
           />
         </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Cozy Low-Poly Seated Neighbor relaxing on Opposite-Street Park Benches */
+function SeatedNeighbor({
+  position,
+  rotationY,
+  shirtColor,
+  pantsColor,
+  hairColor,
+}: {
+  position: [number, number, number];
+  rotationY: number;
+  shirtColor: string;
+  pantsColor: string;
+  hairColor: string;
+}) {
+  const headRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (headRef.current) {
+      headRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.75 + position[0]) * 0.22;
+    }
+  });
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Seated Torso */}
+      <mesh position={[0, 0.26, 0]}>
+        <boxGeometry args={[0.34, 0.42, 0.22]} />
+        <meshStandardMaterial color={shirtColor} roughness={0.78} />
+      </mesh>
+      {/* Bent Legs */}
+      {([-0.09, 0.09] as const).map((lx) => (
+        <group key={lx} position={[lx, 0.08, 0.14]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.18, 6, 8]} />
+            <meshStandardMaterial color={pantsColor} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, -0.18, 0.12]} castShadow>
+            <capsuleGeometry args={[0.05, 0.2, 6, 8]} />
+            <meshStandardMaterial color={pantsColor} roughness={0.82} />
+          </mesh>
+        </group>
+      ))}
+      {/* Resting Arms */}
+      {([-0.21, 0.21] as const).map((ax) => (
+        <mesh key={ax} position={[ax, 0.24, 0.06]} rotation={[0.4, 0, ax < 0 ? 0.12 : -0.12]} castShadow>
+          <capsuleGeometry args={[0.048, 0.2, 6, 8]} />
+          <meshStandardMaterial color={shirtColor} roughness={0.78} />
+        </mesh>
+      ))}
+      {/* Gentle Looking Head */}
+      <group ref={headRef} position={[0, 0.64, 0]}>
+        <mesh castShadow>
+          <sphereGeometry args={[0.19, 16, 14]} />
+          <meshStandardMaterial color="#f6cba8" roughness={0.76} />
+        </mesh>
+        <mesh position={[0, 0.05, -0.02]} castShadow>
+          <sphereGeometry args={[0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          <meshStandardMaterial color={hairColor} roughness={0.68} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+interface StrollerSpec {
+  startX: number;
+  z: number;
+  dir: 1 | -1;
+  speed: number;
+  shirt: string;
+  pants: string;
+  hair: string;
+  bag?: string;
+}
+
+const STROLLERS: StrollerSpec[] = [
+  { startX: -16, z: 11.4, dir: 1, speed: 1.55, shirt: '#ec4899', pants: '#1e293b', hair: '#18181b', bag: '#fde68a' },
+  { startX: 12, z: 12.15, dir: -1, speed: 1.38, shirt: '#10b981', pants: '#334155', hair: '#3b2820', bag: '#f8fafc' },
+  { startX: -38, z: 11.45, dir: 1, speed: 1.48, shirt: '#6366f1', pants: '#1e293b', hair: '#27272a' },
+  { startX: 34, z: 12.1, dir: -1, speed: 1.62, shirt: '#f59e0b', pants: '#334155', hair: '#18181b', bag: '#38bdf8' },
+];
+
+function WalkingPedestrian({ spec }: { spec: StrollerSpec }) {
+  const rootRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Group>(null);
+  const rightLegRef = useRef<THREE.Group>(null);
+  const leftArmRef = useRef<THREE.Group>(null);
+  const rightArmRef = useRef<THREE.Group>(null);
+  const xRef = useRef(spec.startX);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    xRef.current += spec.dir * spec.speed * dt;
+    if (spec.dir === 1 && xRef.current > 52) xRef.current = -52;
+    if (spec.dir === -1 && xRef.current < -52) xRef.current = 52;
+
+    const stride = clock.getElapsedTime() * spec.speed * 4.2 + spec.startX;
+    const swing = Math.sin(stride) * 0.48;
+    const bob = Math.abs(Math.sin(stride)) * 0.045;
+
+    if (rootRef.current) {
+      rootRef.current.position.set(xRef.current, 0.044 + bob, spec.z);
+    }
+    if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
+    if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
+    if (leftArmRef.current) leftArmRef.current.rotation.x = -swing * 0.78;
+    if (rightArmRef.current) rightArmRef.current.rotation.x = swing * 0.78;
+  });
+
+  return (
+    <group
+      ref={rootRef}
+      position={[spec.startX, 0.044, spec.z]}
+      rotation={[0, spec.dir === 1 ? Math.PI / 2 : -Math.PI / 2, 0]}
+    >
+      {/* Articulated Legs */}
+      <group ref={leftLegRef} position={[-0.085, 0.36, 0]}>
+        <mesh position={[0, -0.17, 0]}>
+          <capsuleGeometry args={[0.055, 0.24, 4, 8]} />
+          <meshStandardMaterial color={spec.pants} roughness={0.82} />
+        </mesh>
+        <mesh position={[0, -0.32, 0.03]}>
+          <boxGeometry args={[0.12, 0.08, 0.18]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.65} />
+        </mesh>
+      </group>
+      <group ref={rightLegRef} position={[0.085, 0.36, 0]}>
+        <mesh position={[0, -0.17, 0]}>
+          <capsuleGeometry args={[0.055, 0.24, 4, 8]} />
+          <meshStandardMaterial color={spec.pants} roughness={0.82} />
+        </mesh>
+        <mesh position={[0, -0.32, 0.03]}>
+          <boxGeometry args={[0.12, 0.08, 0.18]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.65} />
+        </mesh>
+      </group>
+
+      {/* Cozy Chibi Torso */}
+      <mesh position={[0, 0.62, 0]}>
+        <boxGeometry args={[0.35, 0.44, 0.23]} />
+        <meshStandardMaterial color={spec.shirt} roughness={0.76} />
+      </mesh>
+      {spec.bag && (
+        <mesh position={[0, 0.62, -0.15]}>
+          <boxGeometry args={[0.24, 0.28, 0.12]} />
+          <meshStandardMaterial color={spec.bag} roughness={0.72} />
+        </mesh>
+      )}
+
+      {/* Swinging Arms */}
+      <group ref={leftArmRef} position={[-0.22, 0.74, 0]}>
+        <mesh position={[0, -0.14, 0]} castShadow>
+          <capsuleGeometry args={[0.048, 0.22, 6, 8]} />
+          <meshStandardMaterial color={spec.shirt} roughness={0.76} />
+        </mesh>
+      </group>
+      <group ref={rightArmRef} position={[0.22, 0.74, 0]}>
+        <mesh position={[0, -0.14, 0]} castShadow>
+          <capsuleGeometry args={[0.048, 0.22, 6, 8]} />
+          <meshStandardMaterial color={spec.shirt} roughness={0.76} />
+        </mesh>
+      </group>
+
+      {/* Head & Hair Cap */}
+      <group position={[0, 1.03, 0]}>
+        <mesh castShadow>
+          <sphereGeometry args={[0.195, 16, 14]} />
+          <meshStandardMaterial color="#f6cba8" roughness={0.76} />
+        </mesh>
+        <mesh position={[0, 0.05, -0.02]} castShadow>
+          <sphereGeometry args={[0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          <meshStandardMaterial color={spec.hair} roughness={0.68} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function NeighborhoodStrollers() {
+  return (
+    <group>
+      {STROLLERS.map((s, i) => (
+        <WalkingPedestrian key={i} spec={s} />
       ))}
     </group>
   );
