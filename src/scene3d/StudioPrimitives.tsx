@@ -199,38 +199,95 @@ export function NpcSpeechBillboard({
   const tex = useProceduralTexture(
     (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
-      const rx = 20;
-      const ry = 18;
-      const bw = w - 40;
-      const bh = h - 58;
-      const rad = 32;
 
       const drawRoundRect = (x: number, y: number, width: number, height: number, r: number) => {
+        const cr = Math.min(r, width / 2, height / 2);
         ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + width - r, y);
-        ctx.quadraticCurveTo(x + width, y, x + width, y + r);
-        ctx.lineTo(x + width, y + height - r);
-        ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-        ctx.lineTo(x + r, y + height);
-        ctx.quadraticCurveTo(x, y + height, x, y + height - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.moveTo(x + cr, y);
+        ctx.lineTo(x + width - cr, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + cr);
+        ctx.lineTo(x + width, y + height - cr);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - cr, y + height);
+        ctx.lineTo(x + cr, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - cr);
+        ctx.lineTo(x, y + cr);
+        ctx.quadraticCurveTo(x, y, x + cr, y);
         ctx.closePath();
       };
 
-      // Soft spatial frosted bubble (zero harsh black offset shadows)
+      // Responsive text measurement + auto-scaling & balanced 2-line wrap if very long
+      const maxBubbleWidth = w - 36;
+      const padX = 48;
+      const maxTextWidth = maxBubbleWidth - padX * 2;
+      let fontSize = 36;
+      ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+      let lines: string[] = [text];
+      let measuredMax = ctx.measureText(text).width;
+
+      if (measuredMax > maxTextWidth) {
+        // Try fitting on 1 line down to 28px first
+        const scaled = Math.floor((fontSize * maxTextWidth) / measuredMax);
+        if (scaled >= 28) {
+          fontSize = scaled;
+          ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+          measuredMax = ctx.measureText(text).width;
+        } else {
+          // Balanced 2-line wrap at the nearest space to the middle
+          fontSize = 30;
+          ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+          const words = text.split(' ');
+          if (words.length > 1) {
+            let bestSplit = 1;
+            let bestDiff = Infinity;
+            for (let i = 1; i < words.length; i++) {
+              const l1 = words.slice(0, i).join(' ');
+              const l2 = words.slice(i).join(' ');
+              const diff = Math.abs(l1.length - l2.length);
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                bestSplit = i;
+              }
+            }
+            lines = [words.slice(0, bestSplit).join(' '), words.slice(bestSplit).join(' ')];
+            measuredMax = Math.max(
+              ctx.measureText(lines[0]).width,
+              ctx.measureText(lines[1]).width,
+            );
+            if (measuredMax > maxTextWidth) {
+              fontSize = Math.max(22, Math.floor((fontSize * maxTextWidth) / measuredMax));
+              ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+              measuredMax = Math.max(
+                ctx.measureText(lines[0]).width,
+                ctx.measureText(lines[1]).width,
+              );
+            }
+          } else {
+            fontSize = Math.max(22, scaled);
+            ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+            measuredMax = ctx.measureText(text).width;
+          }
+        }
+      }
+
+      // Dynamic pill width snugly framing measured text with generous breathing room
+      const bw = Math.max(270, Math.min(maxBubbleWidth, Math.ceil(measuredMax + padX * 2)));
+      const rx = Math.round((w - bw) / 2);
+      const ry = 16;
+      const bh = h - 56;
+      const rad = 34;
+
+      // Soft spatial frosted bubble
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 6;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
       drawRoundRect(rx, ry, bw, bh, rad);
       ctx.fill();
       ctx.restore();
 
       // Delicate bottom pointer tail
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
       ctx.beginPath();
       ctx.moveTo(w / 2 - 16, ry + bh - 2);
       ctx.lineTo(w / 2 + 16, ry + bh - 2);
@@ -245,19 +302,28 @@ export function NpcSpeechBillboard({
       ctx.stroke();
 
       // Slim colored accent pill indicator on top-center
+      const accentW = Math.min(88, Math.max(48, bw * 0.22));
       ctx.fillStyle = accent;
-      drawRoundRect(w / 2 - 44, ry + 10, 88, 8, 4);
+      drawRoundRect(w / 2 - accentW / 2, ry + 11, accentW, 7, 4);
       ctx.fill();
 
+      // Crisp centered text strictly inside bubble bounds
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 36px Nunito, system-ui, sans-serif';
+      ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, ry + bh * 0.58);
+      if (lines.length === 1) {
+        ctx.fillText(lines[0], w / 2, ry + bh * 0.58, maxTextWidth);
+      } else {
+        const lineGap = fontSize * 1.12;
+        const midY = ry + bh * 0.58;
+        ctx.fillText(lines[0], w / 2, midY - lineGap * 0.5, maxTextWidth);
+        ctx.fillText(lines[1], w / 2, midY + lineGap * 0.5, maxTextWidth);
+      }
     },
     [text, accent],
-    512,
-    184,
+    768,
+    192,
   );
 
   useFrame(({ clock }) => {
@@ -267,7 +333,7 @@ export function NpcSpeechBillboard({
   });
 
   return (
-    <sprite ref={spriteRef} position={position} scale={[1.62, 0.58, 1]}>
+    <sprite ref={spriteRef} position={position} scale={[2.24, 0.56, 1]}>
       <spriteMaterial map={tex} transparent depthWrite={false} />
     </sprite>
   );
