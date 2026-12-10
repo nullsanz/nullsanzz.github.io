@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { StudioCharacter } from './ChibiAvatar';
@@ -25,6 +26,7 @@ import {
 import { TrafficCars } from './props/TrafficCars';
 import { StudioHouseUpper } from './props/StudioHouseUpper';
 import { StudioLivingProps } from './props/StudioLivingProps';
+import type { CompanionSignal } from './props/StudioLivingProps';
 import type { SolarState } from './timeOfDay';
 
 interface StudioEnvironmentProps {
@@ -34,11 +36,13 @@ interface StudioEnvironmentProps {
   activeZone: ZoneId | null;
   nearbyZone: ZoneId | null;
   playerPosRef: MutableRefObject<Vec2>;
+  companionSignal: CompanionSignal | null;
   canTriggerClick: (deltaPx: number) => boolean;
   onSelectZone: (zoneId: ZoneId) => void;
   onHoverZone: (zoneId: ZoneId | null) => void;
   onGroundClick: (target: Vec2, deltaPx: number) => void;
   onSitAt: (seat: SeatTarget) => void;
+  onServeCoffee: (drinkName: string) => void;
   onOpenAnulCopy: () => void;
   onActionToast: (message: string) => void;
 }
@@ -52,16 +56,71 @@ export function StudioEnvironment({
   activeZone,
   nearbyZone,
   playerPosRef,
+  companionSignal,
   canTriggerClick,
   onSelectZone,
   onHoverZone,
   onGroundClick,
   onSitAt,
+  onServeCoffee,
   onOpenAnulCopy,
   onActionToast,
 }: StudioEnvironmentProps) {
   const pbr = useStudioPbrTextures();
   const nightMode = solar.lampsOn;
+
+  const [lukmanIdx, setLukmanIdx] = useState(0);
+  const [lukmanPulse, setLukmanPulse] = useState(0);
+  const [baristaIdx, setBaristaIdx] = useState(0);
+  const [baristaPulse, setBaristaPulse] = useState(0);
+  const lastNpcSignalRef = useRef(0);
+
+  const lukmanLines =
+    lang === 'id'
+      ? [
+          'Halo! Aku Lukman',
+          'Selamat datang di null.cloud!',
+          'Coba duduk di kursi & klik TV ya!',
+          'Ada booth Anul Copy di kanan!',
+          'Mochi & Neko suka dielus lho~',
+        ]
+      : [
+          'Hi! I am Lukman',
+          'Welcome to null.cloud!',
+          'Try sitting on chairs & TV!',
+          'Check Anul Copy on the right!',
+          'Mochi & Neko love treats~',
+        ];
+
+  const baristaDrinks =
+    lang === 'id'
+      ? ['Caramel Latte', 'Kopi Susu Gula Aren', 'Matcha Oat Latte', 'Espresso Double']
+      : ['Caramel Latte', 'Palm Sugar Iced Latte', 'Matcha Oat Latte', 'Double Espresso'];
+
+  const handleChatLukman = useCallback(() => {
+    const next = (lukmanIdx + 1) % lukmanLines.length;
+    setLukmanIdx(next);
+    setLukmanPulse((p) => p + 1);
+    onActionToast(`Lukman: "${lukmanLines[next]}"`);
+  }, [lukmanIdx, lukmanLines, onActionToast]);
+
+  const handleOrderCoffee = useCallback(() => {
+    const drink = baristaDrinks[baristaIdx % baristaDrinks.length];
+    setBaristaIdx((i) => i + 1);
+    setBaristaPulse((p) => p + 1);
+    onServeCoffee(drink);
+  }, [baristaDrinks, baristaIdx, onServeCoffee]);
+
+  useEffect(() => {
+    if (!companionSignal || companionSignal.nonce === lastNpcSignalRef.current) return;
+    if (companionSignal.id === 'lukman') {
+      lastNpcSignalRef.current = companionSignal.nonce;
+      handleChatLukman();
+    } else if (companionSignal.id === 'barista') {
+      lastNpcSignalRef.current = companionSignal.nonce;
+      handleOrderCoffee();
+    }
+  }, [companionSignal, handleChatLukman, handleOrderCoffee]);
 
   const entranceHeaderTex = useProceduralTexture(
     (ctx, w, h) => {
@@ -376,8 +435,13 @@ export function StudioEnvironment({
         <group position={[-0.08, 0, 3.72]} rotation={[0, -0.18, 0]}>
           <StudioCharacter
             variant="lukman"
-            bubbleText={lang === 'id' ? 'Halo! Aku Lukman' : 'Hi! I am Lukman'}
+            happyPulse={lukmanPulse}
+            bubbleText={lukmanLines[lukmanIdx]}
             bubbleAccent="#FFE66D"
+            onClick={(deltaPx) => {
+              if (!canTriggerClick(deltaPx)) return;
+              handleChatLukman();
+            }}
           />
         </group>
       </InteractiveZone>
@@ -395,8 +459,19 @@ export function StudioEnvironment({
         <group position={[-4.85, 0, 5.45]} rotation={[0, 0.3, 0]}>
           <StudioCharacter
             variant="barista"
-            bubbleText={lang === 'id' ? 'Ngopi & Kontak?' : 'Coffee & Chat?'}
+            happyPulse={baristaPulse}
+            bubbleText={
+              baristaIdx === 0
+                ? lang === 'id'
+                  ? 'Ngopi & Kontak?'
+                  : 'Coffee & Chat?'
+                : `${baristaDrinks[(baristaIdx - 1) % baristaDrinks.length]}!`
+            }
             bubbleAccent="#4ECDC4"
+            onClick={(deltaPx) => {
+              if (!canTriggerClick(deltaPx)) return;
+              handleOrderCoffee();
+            }}
           />
         </group>
       </InteractiveZone>
@@ -500,11 +575,12 @@ export function StudioEnvironment({
         />
       </InteractiveZone>
 
-      {/* === 2 STUDIO CATS (MOCHI & NEKO) + ANUL COPY CENTRE + CLOCK + SPEAKERS + BISTRO CAFE + BICYCLE === */}
+      {/* === 2 STUDIO CATS (MOCHI & NEKO) + ANUL COPY CENTRE + OFFICE FURNITURE === */}
       <StudioLivingProps
         lang={lang}
         nightMode={nightMode}
         pbr={pbr}
+        companionSignal={companionSignal}
         canTriggerClick={canTriggerClick}
         onSitAt={onSitAt}
         onOpenAnulCopy={onOpenAnulCopy}

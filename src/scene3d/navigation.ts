@@ -14,6 +14,17 @@ export interface SeatTarget {
   yaw: number;
 }
 
+export type CompanionId = 'lukman' | 'barista' | 'mochi' | 'neko';
+
+export interface CompanionTarget {
+  id: CompanionId;
+  name: string;
+  kind: 'npc' | 'cat';
+  pos: Vec2;
+  primaryLabel: { id: string; en: string };
+  secondaryLabel?: { id: string; en: string };
+}
+
 export interface RectCollider {
   minX: number;
   maxX: number;
@@ -58,6 +69,12 @@ export const OBSTACLE_RECTS: RectCollider[] = [
   { minX: 4.75, maxX: 5.75, minZ: 3.9, maxZ: 4.8 },
   // Bar kopi & dispenser air indoor dinding utara kiri
   { minX: -4.15, maxX: -2.85, minZ: -8.1, maxZ: -7.05 },
+  // Lemari arsip & kredenza binder dinding utara jauh-kiri
+  { minX: -7.1, maxX: -5.1, minZ: -8.1, maxZ: -7.05 },
+  // Bangku tunggu resepsionis + meja majalah kiri dalam pintu
+  { minX: -4.6, maxX: -2.7, minZ: 0.6, maxZ: 1.55 },
+  // Softbox & kamera tripod produksi dekat lounge media
+  { minX: 3.05, maxX: 4.15, minZ: -5.1, maxZ: -4.15 },
   // Meja meeting & whiteboard kiri
   { minX: -9.3, maxX: -4.9, minZ: -5.4, maxZ: -2.7 },
   // Rak buku & mini server kiri
@@ -259,7 +276,61 @@ export const STUDIO_SEATS: SeatTarget[] = [
     approachAt: { x: 6.78, z: 4.35 },
     yaw: -Math.PI / 2,
   },
+  {
+    id: 'waiting-bench',
+    label: { id: 'Bangku Tunggu Studio', en: 'Studio Waiting Bench' },
+    seatAt: { x: -3.65, z: 1.05 },
+    seatY: 0.14,
+    approachAt: { x: -3.65, z: 0.1 },
+    yaw: Math.PI,
+  },
 ];
+
+export const STUDIO_COMPANIONS: CompanionTarget[] = [
+  {
+    id: 'lukman',
+    name: 'Lukman',
+    kind: 'npc',
+    pos: { x: -0.08, z: 3.72 },
+    primaryLabel: { id: 'Ngobrol sama Lukman', en: 'Chat with Lukman' },
+  },
+  {
+    id: 'barista',
+    name: 'Barista',
+    kind: 'npc',
+    pos: { x: -4.85, z: 5.45 },
+    primaryLabel: { id: 'Pesan Kopi ke Barista', en: 'Order Coffee' },
+  },
+  {
+    id: 'mochi',
+    name: 'Mochi',
+    kind: 'cat',
+    pos: { x: 4.55, z: -2.55 },
+    primaryLabel: { id: 'Elus Mochi', en: 'Pet Mochi' },
+    secondaryLabel: { id: 'Beri Camilan', en: 'Give Treat' },
+  },
+  {
+    id: 'neko',
+    name: 'Neko',
+    kind: 'cat',
+    pos: { x: -3.25, z: 5.1 },
+    primaryLabel: { id: 'Elus Neko', en: 'Pet Neko' },
+    secondaryLabel: { id: 'Beri Camilan', en: 'Give Treat' },
+  },
+];
+
+export function findNearestCompanion(pos: Vec2, maxDist = 2.45): CompanionTarget | null {
+  let best: CompanionTarget | null = null;
+  let bestD = maxDist;
+  for (const c of STUDIO_COMPANIONS) {
+    const d = Math.hypot(pos.x - c.pos.x, pos.z - c.pos.z);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return best;
+}
 
 export function findNearestSeat(pos: Vec2, maxDist = 2.2): SeatTarget | null {
   let best: SeatTarget | null = null;

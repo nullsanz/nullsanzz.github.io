@@ -87,29 +87,29 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
           roughness={0.86}
         />
       </mesh>
-      {/* West & East Upper Walls */}
+      {/* West & East Upper Walls (use narrow matched slat UV for 10.45m depth) */}
       <mesh position={[-10.1, 3.68, -2.97]} castShadow receiveShadow>
         <boxGeometry args={[0.35, 1.38, 10.45]} />
         <meshStandardMaterial
-          map={pbr.exteriorWoodSiding.map}
-          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          map={pbr.exteriorWoodSidingNarrow.map}
+          bumpMap={pbr.exteriorWoodSidingNarrow.bumpMap}
           bumpScale={0.022}
           color={woodTint}
-          roughness={0.78}
+          roughness={0.76}
         />
       </mesh>
       <mesh position={[10.1, 3.68, -2.97]} castShadow receiveShadow>
         <boxGeometry args={[0.35, 1.38, 10.45]} />
         <meshStandardMaterial
-          map={pbr.exteriorWoodSiding.map}
-          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          map={pbr.exteriorWoodSidingNarrow.map}
+          bumpMap={pbr.exteriorWoodSidingNarrow.bumpMap}
           bumpScale={0.022}
           color={woodTint}
-          roughness={0.78}
+          roughness={0.76}
         />
       </mesh>
 
-      {/* South Front Upper Architectural Facade — cleanly split above doorway header (ZERO z-fighting!) */}
+      {/* South Front Upper Architectural Facade — mathematically matched slat width + clean architectural belt trim! */}
       {/* Full-width upper facade band strictly above doorway beam (y: 2.74 -> 4.36) */}
       <mesh position={[0, 3.55, DOOR_Z]} castShadow receiveShadow>
         <boxGeometry args={[20.45, 1.62, 0.3]} />
@@ -118,30 +118,37 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
           bumpMap={pbr.exteriorWoodSiding.bumpMap}
           bumpScale={0.022}
           color={woodTint}
-          roughness={0.76}
+          roughness={0.74}
         />
       </mesh>
-      {/* Left & Right lower infill panels framing doorway pillars with 0.03m clearance */}
+      {/* Left & Right lower infill panels using matched narrow UV so slat width is 100% identical! */}
       <mesh position={[-5.98, 2.36, DOOR_Z]} castShadow receiveShadow>
         <boxGeometry args={[8.46, 0.76, 0.28]} />
         <meshStandardMaterial
-          map={pbr.exteriorWoodSiding.map}
-          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          map={pbr.exteriorWoodSidingNarrow.map}
+          bumpMap={pbr.exteriorWoodSidingNarrow.bumpMap}
           bumpScale={0.022}
           color={woodTint}
-          roughness={0.76}
+          roughness={0.74}
         />
       </mesh>
       <mesh position={[5.98, 2.36, DOOR_Z]} castShadow receiveShadow>
         <boxGeometry args={[8.46, 0.76, 0.28]} />
         <meshStandardMaterial
-          map={pbr.exteriorWoodSiding.map}
-          bumpMap={pbr.exteriorWoodSiding.bumpMap}
+          map={pbr.exteriorWoodSidingNarrow.map}
+          bumpMap={pbr.exteriorWoodSidingNarrow.bumpMap}
           bumpScale={0.022}
           color={woodTint}
-          roughness={0.76}
+          roughness={0.74}
         />
       </mesh>
+      {/* Crisp Architectural Dark-Slate Belt Trim cleanly masking the upper/lower transition line */}
+      <RoundedBox args={[8.62, 0.1, 0.36]} radius={0.02} position={[-6.0, 2.74, DOOR_Z + 0.01]} castShadow>
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
+      </RoundedBox>
+      <RoundedBox args={[8.62, 0.1, 0.36]} radius={0.02} position={[6.0, 2.74, DOOR_Z + 0.01]} castShadow>
+        <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
+      </RoundedBox>
       {/* Horizontal Dark Architectural Cornice Band */}
       <RoundedBox args={[20.85, 0.18, 0.5]} radius={0.03} position={[0, 4.36, DOOR_Z]} castShadow>
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.45} roughness={0.42} />
@@ -205,10 +212,10 @@ export function StudioHouseUpper({ pbr, solar, isCutaway }: StudioHouseUpperProp
           <boxGeometry args={[4.1, 0.03, 1.1]} />
           <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.62} />
         </mesh>
-        {/* Crisp Angled Steel Tie-Rods anchored cleanly to upper wall */}
-        {([-1.85, 1.85] as const).map((tx) => (
-          <mesh key={tx} position={[tx, 0.28, -0.18]} rotation={[0.68, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.02, 0.02, 0.92, 8]} />
+        {/* Crisp Angled Steel Tie-Rods anchored cleanly beside the signboard (never piercing its border!) */}
+        {([-2.05, 2.05] as const).map((tx) => (
+          <mesh key={tx} position={[tx, 0.16, -0.32]} rotation={[0.92, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.02, 0.02, 0.62, 8]} />
             <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.65} roughness={0.35} />
           </mesh>
         ))}

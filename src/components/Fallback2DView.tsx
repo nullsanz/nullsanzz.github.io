@@ -96,12 +96,6 @@ export function Fallback2DView({
               <FileText className="w-3.5 h-3.5 text-teal-300" />
               CV
             </a>
-            <a
-              href="/classic.html"
-              className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors"
-            >
-              Classic
-            </a>
           </div>
         </div>
 

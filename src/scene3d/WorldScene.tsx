@@ -10,10 +10,12 @@ import {
   clampAvatarPosition,
   computeWalkPath,
   detectZoneLocationName,
+  findNearestCompanion,
   findNearestSeat,
 } from './navigation';
-import type { SeatTarget, Vec2 } from './navigation';
+import type { CompanionTarget, SeatTarget, Vec2 } from './navigation';
 import { StudioEnvironment } from './StudioEnvironment';
+import type { CompanionSignal } from './props/StudioLivingProps';
 import { ProceduralEnvMap, SkyDome } from './StudioPrimitives';
 import type { SolarState } from './timeOfDay';
 import type { Lang, ZoneId } from '../data/portfolioData';
@@ -45,13 +47,18 @@ interface WorldCanvasProps {
   activeZone: ZoneId | null;
   fastTravelRequest: FastTravelRequest | null;
   sitSeatRequest: SitSeatRequest | null;
+  companionSignal: CompanionSignal | null;
+  holdingCoffee: boolean;
+  playerHappyPulse: number;
   cameraCommand: CameraCommand | null;
   standUpNonce: number;
   analogRef: MutableRefObject<DpadVector>;
   onOpenZone: (zoneId: ZoneId) => void;
   onOpenAnulCopy: () => void;
+  onServeCoffee: (drinkLabel: string) => void;
   onNearbyZoneChange: (zoneId: ZoneId | null) => void;
   onNearbySeatChange: (seat: SeatTarget | null) => void;
+  onNearbyCompanionChange: (companion: CompanionTarget | null) => void;
   onNearAnulChange: (near: boolean) => void;
   onHoverZoneChange: (zoneId: ZoneId | null) => void;
   onWalkingToZoneChange: (zoneId: ZoneId | null) => void;
@@ -109,13 +116,18 @@ function WorldController({
   activeZone,
   fastTravelRequest,
   sitSeatRequest,
+  companionSignal,
+  holdingCoffee,
+  playerHappyPulse,
   cameraCommand,
   standUpNonce,
   analogRef,
   onOpenZone,
   onOpenAnulCopy,
+  onServeCoffee,
   onNearbyZoneChange,
   onNearbySeatChange,
+  onNearbyCompanionChange,
   onNearAnulChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
@@ -168,6 +180,7 @@ function WorldController({
   const lastCheckTimeRef = useRef(0);
   const lastNearbyRef = useRef<ZoneId | null>(null);
   const lastNearbySeatIdRef = useRef<string | null>(null);
+  const lastNearbyCompanionIdRef = useRef<string | null>(null);
   const lastNearAnulRef = useRef<boolean>(false);
   const lastLocRef = useRef<string>('');
   const activeZoneRef = useRef<ZoneId | null>(activeZone);
@@ -701,6 +714,13 @@ function WorldController({
         lastNearAnulRef.current = nextNearAnul;
         onNearAnulChange(nextNearAnul);
       }
+
+      const nearestComp = findNearestCompanion(posRef.current, 2.45);
+      const nextCompId = nearestComp ? nearestComp.id : null;
+      if (nextCompId !== lastNearbyCompanionIdRef.current) {
+        lastNearbyCompanionIdRef.current = nextCompId;
+        onNearbyCompanionChange(nearestComp);
+      }
     }
   });
 
@@ -718,12 +738,14 @@ function WorldController({
         activeZone={activeZone}
         nearbyZone={nearbyZone}
         playerPosRef={posRef}
+        companionSignal={companionSignal}
         canTriggerClick={canTriggerClick}
         onSelectZone={handleStationSelect}
         onHoverZone={onHoverZoneChange}
         onGroundClick={handleGroundClick}
         onSitAt={handleSitAt}
         onOpenAnulCopy={onOpenAnulCopy}
+        onServeCoffee={onServeCoffee}
         onActionToast={onActionToast}
       />
 
@@ -731,7 +753,13 @@ function WorldController({
 
       {/* Bespoke High-Craft 3D Hero Visitor Character */}
       <group ref={playerGroupRef} position={[posRef.current.x, 0, posRef.current.z]}>
-        <StudioCharacter variant="visitor" walking={isWalking} sitting={isSitting} />
+        <StudioCharacter
+          variant="visitor"
+          walking={isWalking}
+          sitting={isSitting}
+          holdingCoffee={holdingCoffee}
+          happyPulse={playerHappyPulse}
+        />
       </group>
     </>
   );
@@ -744,13 +772,18 @@ export function WorldCanvas({
   activeZone,
   fastTravelRequest,
   sitSeatRequest,
+  companionSignal,
+  holdingCoffee,
+  playerHappyPulse,
   cameraCommand,
   standUpNonce,
   analogRef,
   onOpenZone,
   onOpenAnulCopy,
+  onServeCoffee,
   onNearbyZoneChange,
   onNearbySeatChange,
+  onNearbyCompanionChange,
   onNearAnulChange,
   onHoverZoneChange,
   onWalkingToZoneChange,
@@ -800,13 +833,18 @@ export function WorldCanvas({
         activeZone={activeZone}
         fastTravelRequest={fastTravelRequest}
         sitSeatRequest={sitSeatRequest}
+        companionSignal={companionSignal}
+        holdingCoffee={holdingCoffee}
+        playerHappyPulse={playerHappyPulse}
         cameraCommand={cameraCommand}
         standUpNonce={standUpNonce}
         analogRef={analogRef}
         onOpenZone={onOpenZone}
         onOpenAnulCopy={onOpenAnulCopy}
+        onServeCoffee={onServeCoffee}
         onNearbyZoneChange={onNearbyZoneChange}
         onNearbySeatChange={onNearbySeatChange}
+        onNearbyCompanionChange={onNearbyCompanionChange}
         onNearAnulChange={onNearAnulChange}
         onHoverZoneChange={onHoverZoneChange}
         onWalkingToZoneChange={onWalkingToZoneChange}

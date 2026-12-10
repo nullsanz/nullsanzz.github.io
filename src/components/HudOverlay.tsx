@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import {
   Armchair,
+  Coffee,
   Compass,
   Eye,
   EyeOff,
   FileText,
+  Heart,
   Layers,
   MapPin,
   MessageCircle,
@@ -23,7 +25,7 @@ import {
 import { PROFILE_INFO } from '../data/portfolioData';
 import type { Lang, ZoneId } from '../data/portfolioData';
 import { ORDERED_ZONES, ZONE_WAYPOINTS } from '../scene3d/navigation';
-import type { SeatTarget } from '../scene3d/navigation';
+import type { CompanionId, CompanionTarget, SeatTarget } from '../scene3d/navigation';
 import type { SolarState } from '../scene3d/timeOfDay';
 import type { DpadVector } from '../scene3d/WorldScene';
 import { VirtualJoystick } from './VirtualJoystick';
@@ -36,6 +38,7 @@ interface HudOverlayProps {
   currentLocation: string;
   nearbyZone: ZoneId | null;
   nearbySeat: SeatTarget | null;
+  nearbyCompanion: CompanionTarget | null;
   nearAnulBooth: boolean;
   hoveredZone: ZoneId | null;
   walkingToZone: ZoneId | null;
@@ -51,6 +54,7 @@ interface HudOverlayProps {
   onFastTravel: (zoneId: ZoneId) => void;
   onOpenZoneNow: (zoneId: ZoneId) => void;
   onOpenAnulCopy: () => void;
+  onInteractCompanion: (id: CompanionId, action: 'primary' | 'secondary') => void;
   onSitSeatNow: (seat: SeatTarget) => void;
   onStandUp: () => void;
   onCameraAction: (type: 'reset' | 'zoomIn' | 'zoomOut') => void;
@@ -71,6 +75,7 @@ export function HudOverlay({
   currentLocation,
   nearbyZone,
   nearbySeat,
+  nearbyCompanion,
   nearAnulBooth,
   hoveredZone,
   walkingToZone,
@@ -86,6 +91,7 @@ export function HudOverlay({
   onFastTravel,
   onOpenZoneNow,
   onOpenAnulCopy,
+  onInteractCompanion,
   onSitSeatNow,
   onStandUp,
   onCameraAction,
@@ -222,12 +228,6 @@ export function HudOverlay({
             <FileText className="w-3.5 h-3.5 text-amber-600" />
             CV
           </a>
-          <a
-            href="/classic.html"
-            className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full hover:bg-slate-900/8 text-slate-600 text-xs font-semibold transition-colors"
-          >
-            Classic
-          </a>
         </div>
       </div>
 
@@ -277,8 +277,42 @@ export function HudOverlay({
         </div>
       ) : (
         !activeZone &&
-        (nearbyMeta || nearbySeat || nearAnulBooth) && (
+        (nearbyMeta || nearbySeat || nearbyCompanion || nearAnulBooth) && (
           <div className="fixed bottom-[174px] sm:bottom-[86px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex flex-wrap items-center justify-center gap-2 max-w-[92vw] animate-soft-pop">
+            {nearbyCompanion && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onInteractCompanion(nearbyCompanion.id, 'primary')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-xs sm:text-sm cursor-pointer whitespace-nowrap transition-transform hover:-translate-y-0.5 ${
+                    nearbyCompanion.kind === 'cat'
+                      ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-[0_10px_24px_-4px_rgba(244,63,94,0.45)]'
+                      : nearbyCompanion.id === 'barista'
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-[0_10px_24px_-4px_rgba(245,158,11,0.45)]'
+                        : 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-[0_10px_24px_-4px_rgba(99,102,241,0.45)]'
+                  }`}
+                >
+                  {nearbyCompanion.kind === 'cat' ? (
+                    <Heart className="w-3.5 h-3.5 fill-current shrink-0" />
+                  ) : nearbyCompanion.id === 'barista' ? (
+                    <Coffee className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>{nearbyCompanion.primaryLabel[lang]}</span>
+                </button>
+                {nearbyCompanion.secondaryLabel && (
+                  <button
+                    type="button"
+                    onClick={() => onInteractCompanion(nearbyCompanion.id, 'secondary')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-bold text-xs sm:text-sm shadow-[0_10px_20px_-4px_rgba(251,191,36,0.45)] cursor-pointer whitespace-nowrap transition-transform hover:-translate-y-0.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>{nearbyCompanion.secondaryLabel[lang]}</span>
+                  </button>
+                )}
+              </>
+            )}
             {nearbySeat && (
               <button
                 type="button"

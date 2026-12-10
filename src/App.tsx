@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang, ZoneId } from './data/portfolioData';
-import type { SeatTarget } from './scene3d/navigation';
+import type { CompanionId, CompanionTarget, SeatTarget } from './scene3d/navigation';
+import type { CompanionSignal } from './scene3d/props/StudioLivingProps';
 import { TIME_CYCLE_ORDER, computeSolarState } from './scene3d/timeOfDay';
 import type { TimeMode } from './scene3d/timeOfDay';
 import { WorldCanvas } from './scene3d/WorldScene';
@@ -36,6 +37,7 @@ export function App() {
   const [showAnulModal, setShowAnulModal] = useState<boolean>(false);
   const [nearbyZone, setNearbyZone] = useState<ZoneId | null>(null);
   const [nearbySeat, setNearbySeat] = useState<SeatTarget | null>(null);
+  const [nearbyCompanion, setNearbyCompanion] = useState<CompanionTarget | null>(null);
   const [nearAnulBooth, setNearAnulBooth] = useState<boolean>(false);
   const [hoveredZone, setHoveredZone] = useState<ZoneId | null>(null);
   const [walkingToZone, setWalkingToZone] = useState<ZoneId | null>(null);
@@ -43,6 +45,10 @@ export function App() {
   const [currentLocation, setCurrentLocation] = useState<string>('LUAR · Halaman Depan');
   const [fastTravelRequest, setFastTravelRequest] = useState<FastTravelRequest | null>(null);
   const [sitSeatRequest, setSitSeatRequest] = useState<SitSeatRequest | null>(null);
+  const [companionSignal, setCompanionSignal] = useState<CompanionSignal | null>(null);
+  const [holdingCoffee, setHoldingCoffee] = useState<boolean>(false);
+  const [playerHappyPulse, setPlayerHappyPulse] = useState<number>(0);
+  const coffeeTimerRef = useRef<number | null>(null);
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [sittingSeat, setSittingSeat] = useState<SeatTarget | null>(null);
   const [standUpNonce, setStandUpNonce] = useState<number>(0);
@@ -88,6 +94,28 @@ export function App() {
     setHasInteracted(true);
     setSitSeatRequest({ seat, nonce: Date.now() });
   }, []);
+
+  const handleInteractCompanion = useCallback((id: CompanionId, action: 'primary' | 'secondary') => {
+    setHasInteracted(true);
+    setCompanionSignal({ id, action, nonce: Date.now() });
+    if (id === 'lukman') {
+      setPlayerHappyPulse((p) => p + 1);
+    }
+  }, []);
+
+  const handleServeCoffee = useCallback(
+    (drinkName: string) => {
+      setHoldingCoffee(true);
+      handleActionToast(
+        lang === 'id'
+          ? `Barista menyajikan ${drinkName} hangat! Selamat menikmati!`
+          : `Barista served fresh ${drinkName}! Enjoy your coffee!`,
+      );
+      if (coffeeTimerRef.current) window.clearTimeout(coffeeTimerRef.current);
+      coffeeTimerRef.current = window.setTimeout(() => setHoldingCoffee(false), 16000);
+    },
+    [handleActionToast, lang],
+  );
 
   // Zero-lag mutable ref shared between Free Fire-style Analog Joystick & 3D World loop
   const analogRef = useRef<DpadVector>({ x: 0, z: 0 });
@@ -146,6 +174,9 @@ export function App() {
               activeZone={activeZone}
               fastTravelRequest={fastTravelRequest}
               sitSeatRequest={sitSeatRequest}
+              companionSignal={companionSignal}
+              holdingCoffee={holdingCoffee}
+              playerHappyPulse={playerHappyPulse}
               cameraCommand={cameraCommand}
               standUpNonce={standUpNonce}
               analogRef={analogRef}
@@ -154,8 +185,10 @@ export function App() {
                 setHasInteracted(true);
                 setShowAnulModal(true);
               }}
+              onServeCoffee={handleServeCoffee}
               onNearbyZoneChange={setNearbyZone}
               onNearbySeatChange={setNearbySeat}
+              onNearbyCompanionChange={setNearbyCompanion}
               onNearAnulChange={setNearAnulBooth}
               onHoverZoneChange={setHoveredZone}
               onWalkingToZoneChange={setWalkingToZone}
@@ -174,6 +207,7 @@ export function App() {
             currentLocation={currentLocation}
             nearbyZone={nearbyZone}
             nearbySeat={nearbySeat}
+            nearbyCompanion={nearbyCompanion}
             nearAnulBooth={nearAnulBooth}
             hoveredZone={hoveredZone}
             walkingToZone={walkingToZone}
@@ -192,6 +226,7 @@ export function App() {
               setHasInteracted(true);
               setShowAnulModal(true);
             }}
+            onInteractCompanion={handleInteractCompanion}
             onSitSeatNow={handleSitSeatNow}
             onStandUp={() => setStandUpNonce((n) => n + 1)}
             onCameraAction={handleCameraAction}

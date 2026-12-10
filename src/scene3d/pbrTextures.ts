@@ -30,6 +30,7 @@ export interface StudioPbrLibrary {
   cottonKnit: PbrTextureSet;
   roofShingles: PbrTextureSet;
   exteriorWoodSiding: PbrTextureSet;
+  exteriorWoodSidingNarrow: PbrTextureSet;
   brickWall: PbrTextureSet;
   terrazzoStone: PbrTextureSet;
   wovenRattan: PbrTextureSet;
@@ -768,39 +769,54 @@ export function createRoofShinglesSet(repeatX = 10, repeatY = 5): PbrTextureSet 
   return packSet(cMap, cBump, cRough, repeatX, repeatY);
 }
 
-export function createExteriorWoodSidingSet(repeatX = 6, repeatY = 2): PbrTextureSet {
-  const size = 256;
+export function createExteriorWoodSidingSet(repeatX = 6, repeatY = 1): PbrTextureSet {
+  const size = 512;
   const rand = makeSeededRand(50523);
   const [cMap, ctxM] = makeCanvas(size);
   const [cBump, ctxB] = makeCanvas(size);
   const [cRough, ctxR] = makeCanvas(size);
 
-  ctxM.fillStyle = '#c59467';
+  ctxM.fillStyle = '#c89b6e';
   ctxM.fillRect(0, 0, size, size);
-  ctxB.fillStyle = '#c0c0c0';
+  ctxB.fillStyle = '#c8c8c8';
   ctxB.fillRect(0, 0, size, size);
-  ctxR.fillStyle = '#b4b4b4';
+  ctxR.fillStyle = '#aeaeae';
   ctxR.fillRect(0, 0, size, size);
 
-  const slats = 12;
+  const slats = 10;
   const sw = size / slats;
-  const tones = ['#cb9a6d', '#be8b5e', '#d2a376', '#b58255'];
+  const tones = ['#cf9f72', '#c59466', '#d6a97d', '#be8c5e', '#cca074'];
 
   for (let i = 0; i < slats; i++) {
     const x = i * sw;
-    ctxM.fillStyle = tones[Math.floor(rand() * tones.length)];
-    ctxM.fillRect(x + 2, 0, sw - 3, size);
-    ctxM.fillStyle = 'rgba(62, 36, 18, 0.45)';
-    ctxM.fillRect(x, 0, 2.5, size);
+    const baseTone = tones[i % tones.length];
 
-    ctxB.fillStyle = '#282828';
-    ctxB.fillRect(x, 0, 3, size);
+    // Smooth beveled vertical cedar plank with subtle lighting gradient across each slat
+    const grad = ctxM.createLinearGradient(x, 0, x + sw, 0);
+    grad.addColorStop(0, '#7c5334');
+    grad.addColorStop(0.08, baseTone);
+    grad.addColorStop(0.86, baseTone);
+    grad.addColorStop(0.95, '#e2be96');
+    grad.addColorStop(1, '#6b4528');
+    ctxM.fillStyle = grad;
+    ctxM.fillRect(x, 0, sw, size);
+
+    // Organic fine vertical wood grain fibers along each slat
+    for (let g = 0; g < 16; g++) {
+      const gx = x + 4 + rand() * (sw - 8);
+      ctxM.fillStyle = rand() > 0.5 ? 'rgba(92, 54, 24, 0.08)' : 'rgba(255, 240, 218, 0.07)';
+      ctxM.fillRect(gx, 0, 1.5, size);
+    }
+
+    // Crisp recessed groove in bump map (continuous full height — ZERO ugly horizontal splices)
+    ctxB.fillStyle = '#262626';
+    ctxB.fillRect(x, 0, 4, size);
     ctxB.fillStyle = '#dcdcdc';
-    ctxB.fillRect(x + 3, 0, sw - 4, size);
+    ctxB.fillRect(x + 4, 0, sw - 5, size);
 
-    const rv = 130 + Math.floor(rand() * 42);
+    const rv = 138 + Math.floor(rand() * 34);
     ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
-    ctxR.fillRect(x + 2, 0, sw - 3, size);
+    ctxR.fillRect(x + 3, 0, sw - 4, size);
   }
 
   return packSet(cMap, cBump, cRough, repeatX, repeatY);
@@ -896,7 +912,9 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
     const carMetallic = createCarMetallicSet();
     const cottonKnit = createWovenFabricSet('#ffffff', 4, 4, 4);
     const roofShingles = createRoofShinglesSet(9, 4);
-    const exteriorWoodSiding = createExteriorWoodSidingSet(6, 2);
+    // Matched world-space cedar slat density: 6 repeats on 20.45m wall == 2.48 repeats on 8.46m cheek!
+    const exteriorWoodSiding = createExteriorWoodSidingSet(6, 1);
+    const exteriorWoodSidingNarrow = createExteriorWoodSidingSet(2.48, 1);
     const brickWall = createBrickWallSet(8, 2);
     const terrazzoStone = createTerrazzoStoneSet(2, 2);
     const wovenRattan = createWovenRattanSet(3, 3);
@@ -926,6 +944,7 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       cottonKnit,
       roofShingles,
       exteriorWoodSiding,
+      exteriorWoodSidingNarrow,
       brickWall,
       terrazzoStone,
       wovenRattan,
@@ -955,6 +974,7 @@ export function useStudioPbrTextures(): StudioPbrLibrary {
       cottonKnit,
       roofShingles,
       exteriorWoodSiding,
+      exteriorWoodSidingNarrow,
       brickWall,
       terrazzoStone,
       wovenRattan,

@@ -1,16 +1,23 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Lang } from '../../data/portfolioData';
-import type { SeatTarget } from '../navigation';
+import type { CompanionId, SeatTarget } from '../navigation';
 import type { StudioPbrLibrary } from '../pbrTextures';
 import { useProceduralTexture } from '../pbrTextures';
 import { NpcSpeechBillboard, PottedPlant, RoundedBox, SteamWisps } from '../StudioPrimitives';
+
+export interface CompanionSignal {
+  id: CompanionId;
+  action: 'primary' | 'secondary';
+  nonce: number;
+}
 
 interface StudioLivingProps {
   lang: Lang;
   nightMode: boolean;
   pbr: StudioPbrLibrary;
+  companionSignal: CompanionSignal | null;
   canTriggerClick: (deltaPx: number) => boolean;
   onSitAt: (seat: SeatTarget) => void;
   onOpenAnulCopy: () => void;
@@ -20,24 +27,28 @@ interface StudioLivingProps {
 /**
  * Adorable PBR Fur-Textured 3D Studio Cat:
  * - Procedural fur stripe/coat canvas texture + tactile fur bumpMap
- * - Animated swaying tail, twitching ears, blinking glossy eyes, happy bounce when petted!
+ * - Two rich interactive moods: Pet (floating 3D pink hearts + double hop) & Treat (360° spin + golden sparkles!)
  */
 function StudioCat({
+  catId,
   name,
   variant,
   position,
   rotationY = 0,
   pbr,
   lang,
+  companionSignal,
   canTriggerClick,
   onActionToast,
 }: {
+  catId: 'mochi' | 'neko';
   name: string;
   variant: 'tabby' | 'tuxedo';
   position: [number, number, number];
   rotationY?: number;
   pbr: StudioPbrLibrary;
   lang: Lang;
+  companionSignal: CompanionSignal | null;
   canTriggerClick: (deltaPx: number) => boolean;
   onActionToast: (message: string) => void;
 }) {
@@ -46,9 +57,73 @@ function StudioCat({
   const tailRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Mesh>(null);
   const rightEyeRef = useRef<THREE.Mesh>(null);
+  const fxGroupRef = useRef<THREE.Group>(null);
   const [petCount, setPetCount] = useState(0);
+  const [fxMode, setFxMode] = useState<'none' | 'hearts' | 'stars'>('none');
   const [bubble, setBubble] = useState<string | null>(null);
   const bounceTimerRef = useRef(0);
+  const spinTimerRef = useRef(0);
+  const bubbleTimerRef = useRef<number | null>(null);
+  const lastSignalNonceRef = useRef(0);
+
+  const triggerCatAction = useCallback(
+    (mode: 'primary' | 'secondary') => {
+      const nextCount = petCount + 1;
+      setPetCount(nextCount);
+      if (bubbleTimerRef.current) window.clearTimeout(bubbleTimerRef.current);
+
+      if (mode === 'secondary') {
+        spinTimerRef.current = 1.4;
+        bounceTimerRef.current = 1.6;
+        setFxMode('stars');
+        setBubble(lang === 'id' ? 'Nyam nyam! Enak!' : 'Yummy treat!');
+        onActionToast(
+          lang === 'id'
+            ? `${name} melahap camilan ikan dengan senang! (Level akrab ${nextCount})`
+            : `${name} happily munched a fish treat! (Bond lv.${nextCount})`,
+        );
+      } else {
+        bounceTimerRef.current = 1.8;
+        setFxMode('hearts');
+        const idLines = [
+          'Meow~ Enak banget!',
+          'Prrr... lagi dong!',
+          `${name} sayang kamu~`,
+          'Meow~ Ngantuk nih',
+        ];
+        const enLines = [
+          'Meow~ So cozy!',
+          'Prrr... more pets!',
+          `${name} adores you~`,
+          'Meow~ Purrfect!',
+        ];
+        const line = (lang === 'id' ? idLines : enLines)[nextCount % 4];
+        setBubble(line);
+        onActionToast(
+          lang === 'id'
+            ? `${name}: "${line}" (Dielus ${nextCount}x)`
+            : `${name}: "${line}" (Petted ${nextCount}x)`,
+        );
+      }
+
+      bubbleTimerRef.current = window.setTimeout(() => {
+        setBubble(null);
+        setFxMode('none');
+      }, 2800);
+    },
+    [lang, name, onActionToast, petCount],
+  );
+
+  useEffect(() => {
+    if (
+      companionSignal &&
+      companionSignal.id === catId &&
+      companionSignal.nonce !== lastSignalNonceRef.current
+    ) {
+      lastSignalNonceRef.current = companionSignal.nonce;
+      triggerCatAction(companionSignal.action);
+    }
+  }, [catId, companionSignal, triggerCatAction]);
 
   const furTex = useProceduralTexture(
     (ctx, w, h) => {
@@ -90,15 +165,24 @@ function StudioCat({
     if (bounceTimerRef.current > 0) {
       bounceTimerRef.current = Math.max(0, bounceTimerRef.current - delta);
     }
+    if (spinTimerRef.current > 0) {
+      spinTimerRef.current = Math.max(0, spinTimerRef.current - delta);
+    }
     const happyBoost = bounceTimerRef.current > 0 ? 1 : 0;
 
     if (catRef.current) {
-      const hop = happyBoost > 0 ? Math.abs(Math.sin(t * 14)) * 0.08 : 0;
-      catRef.current.position.y = hop;
+      const hop = happyBoost > 0 ? Math.abs(Math.sin(t * 14)) * 0.1 : 0;
+      catRef.current.position.y = 0.09 + hop;
+      const targetSpin = spinTimerRef.current > 0 ? (1 - spinTimerRef.current / 1.4) * Math.PI * 2 : 0;
+      catRef.current.rotation.y = targetSpin;
+    }
+    if (fxGroupRef.current) {
+      fxGroupRef.current.position.y = 0.72 + Math.sin(t * 5) * 0.08;
+      fxGroupRef.current.rotation.y = t * 2.2;
     }
     if (tailRef.current) {
-      const wagSpeed = happyBoost > 0 ? 9.5 : 2.6;
-      tailRef.current.rotation.z = Math.sin(t * wagSpeed) * (happyBoost > 0 ? 0.52 : 0.28);
+      const wagSpeed = happyBoost > 0 ? 10.5 : 2.6;
+      tailRef.current.rotation.z = Math.sin(t * wagSpeed) * (happyBoost > 0 ? 0.56 : 0.28);
     }
     if (headRef.current) {
       headRef.current.rotation.z = Math.sin(t * 1.4 + (variant === 'tabby' ? 0 : 2)) * 0.07;
@@ -122,20 +206,7 @@ function StudioCat({
       onClick={(e) => {
         e.stopPropagation();
         if (!canTriggerClick(e.delta)) return;
-        const nextCount = petCount + 1;
-        setPetCount(nextCount);
-        bounceTimerRef.current = 1.6;
-        const msg =
-          variant === 'tabby'
-            ? lang === 'id'
-              ? `Meow~ ${name} senang dielus! (${nextCount}x)`
-              : `Meow~ ${name} loves pets! (${nextCount}x)`
-            : lang === 'id'
-              ? `Prrr~ ${name} nemenin ngopi! (${nextCount}x)`
-              : `Prrr~ ${name} purrs happily! (${nextCount}x)`;
-        setBubble(variant === 'tabby' ? 'Meow~' : 'Prrr~');
-        onActionToast(msg);
-        window.setTimeout(() => setBubble(null), 2600);
+        triggerCatAction(petCount % 3 === 2 ? 'secondary' : 'primary');
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -285,11 +356,33 @@ function StudioCat({
         </mesh>
       </group>
 
+      {/* Floating 3D Hearts / Golden Sparkles when petted or fed! */}
+      {fxMode !== 'none' && (
+        <group ref={fxGroupRef} position={[0, 0.72, 0]}>
+          {(
+            [
+              [-0.18, 0.06, 0.1],
+              [0.18, 0.16, -0.06],
+              [0, 0.24, 0.12],
+            ] as const
+          ).map(([fx, fy, fz], fi) => (
+            <mesh key={fi} position={[fx, fy, fz]}>
+              <octahedronGeometry args={[0.052, 0]} />
+              <meshStandardMaterial
+                color={fxMode === 'hearts' ? '#fb7185' : '#facc15'}
+                emissive={fxMode === 'hearts' ? '#f43f5e' : '#f59e0b'}
+                emissiveIntensity={1.25}
+              />
+            </mesh>
+          ))}
+        </group>
+      )}
+
       {bubble && (
         <NpcSpeechBillboard
           text={bubble}
           accent={variant === 'tabby' ? '#FFE66D' : '#4ECDC4'}
-          position={[0, 0.98, 0]}
+          position={[0, 1.05, 0]}
         />
       )}
     </group>
@@ -340,7 +433,7 @@ function StudioWallClock({ pbr }: { pbr: StudioPbrLibrary }) {
   });
 
   return (
-    <group position={[0, 2.38, -7.98]}>
+    <group position={[0, 2.38, -7.91]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.42, 0.42, 0.08, 28]} />
         <meshStandardMaterial map={pbr.brushedMetal.map} color="#1e293b" metalness={0.55} roughness={0.34} />
@@ -795,11 +888,13 @@ export function StudioLivingProps({
   lang,
   nightMode,
   pbr,
+  companionSignal,
   canTriggerClick,
   onSitAt,
   onOpenAnulCopy,
   onActionToast,
 }: StudioLivingProps) {
+  const [softboxOn, setSoftboxOn] = useState(true);
   const posterTex1 = useProceduralTexture(
     (ctx, w, h) => {
       ctx.fillStyle = '#FFE66D';
@@ -853,24 +948,28 @@ export function StudioLivingProps({
       {/* === 2 EXPRESSIVE PBR FUR-TEXTURED 3D STUDIO CATS === */}
       {/* 1. Mochi (Orange Tabby) lounging indoors near the Cinema Rug */}
       <StudioCat
+        catId="mochi"
         name="Mochi"
         variant="tabby"
         position={[4.55, 0.052, -2.55]}
         rotationY={-0.65}
         pbr={pbr}
         lang={lang}
+        companionSignal={companionSignal}
         canTriggerClick={canTriggerClick}
         onActionToast={onActionToast}
       />
 
       {/* 2. Neko (Tuxedo Cat) welcoming guests near the Front Coffee Cart */}
       <StudioCat
+        catId="neko"
         name="Neko"
         variant="tuxedo"
         position={[-3.25, 0.044, 5.1]}
         rotationY={0.45}
         pbr={pbr}
         lang={lang}
+        companionSignal={companionSignal}
         canTriggerClick={canTriggerClick}
         onActionToast={onActionToast}
       />
@@ -977,6 +1076,286 @@ export function StudioLivingProps({
         clayTex={pbr.terracottaClay}
         foliageTex={pbr.foliageLeaf}
       />
+
+      {/* === LIVELY CREATIVE OFFICE INTERIOR FURNITURE EXPANSION (v9) === */}
+      {/* 1. Acoustic Cedar Slat Accent Wall cleanly framed between both framed posters */}
+      <group position={[0, 1.48, -8.01]}>
+        <mesh>
+          <boxGeometry args={[3.16, 2.55, 0.03]} />
+          <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#1e293b" roughness={0.7} />
+        </mesh>
+        {Array.from({ length: 11 }, (_, i) => -1.4 + i * 0.28).map((sx) => (
+          <RoundedBox key={sx} args={[0.14, 2.45, 0.05]} radius={0.015} position={[sx, 0, 0.028]} castShadow>
+            <meshStandardMaterial
+              map={pbr.furnitureOak.map}
+              bumpMap={pbr.furnitureOak.bumpMap}
+              roughness={0.62}
+            />
+          </RoundedBox>
+        ))}
+      </group>
+
+      {/* 2. Woven Center Entrance Runner Carpet linking Doorway -> Developer Desk */}
+      <RoundedBox args={[2.2, 0.018, 3.2]} radius={0.008} position={[0, 0.056, -0.15]} receiveShadow>
+        <meshStandardMaterial
+          map={pbr.rug.map}
+          bumpMap={pbr.rug.bumpMap}
+          bumpScale={0.016}
+          color="#e2ece9"
+          roughness={0.92}
+        />
+      </RoundedBox>
+
+      {/* 3. Reception Waiting Bench (12th Sit-able Seat!) + Magazine Side Table */}
+      <group position={[-3.65, 0.052, 1.05]}>
+        <group
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!canTriggerClick(e.delta)) return;
+            onSitAt({
+              id: 'waiting-bench',
+              label: { id: 'Bangku Tunggu Studio', en: 'Studio Waiting Bench' },
+              seatAt: { x: -3.65, z: 1.05 },
+              seatY: 0.14,
+              approachAt: { x: -3.65, z: 0.1 },
+              yaw: Math.PI,
+            });
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
+          {/* Enlarged invisible click hitbox */}
+          <mesh position={[0, 0.45, 0]}>
+            <boxGeometry args={[1.55, 0.9, 0.85]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <RoundedBox args={[1.38, 0.14, 0.54]} radius={0.045} position={[0, 0.42, 0]} castShadow receiveShadow>
+            <meshStandardMaterial
+              color="#0d9488"
+              map={pbr.quiltedFabric.map}
+              bumpMap={pbr.quiltedFabric.bumpMap}
+              bumpScale={0.018}
+              roughness={0.82}
+            />
+          </RoundedBox>
+          <RoundedBox args={[1.38, 0.36, 0.1]} radius={0.04} position={[0, 0.64, 0.24]} castShadow>
+            <meshStandardMaterial
+              color="#0f766e"
+              map={pbr.quiltedFabric.map}
+              bumpMap={pbr.quiltedFabric.bumpMap}
+              roughness={0.84}
+            />
+          </RoundedBox>
+          {([-0.58, 0.58] as const).map((lx) =>
+            ([-0.2, 0.2] as const).map((lz) => (
+              <mesh key={`${lx}-${lz}`} position={[lx, 0.2, lz]} castShadow>
+                <cylinderGeometry args={[0.028, 0.022, 0.38, 10]} />
+                <meshStandardMaterial map={pbr.furnitureOak.map} roughness={0.62} />
+              </mesh>
+            )),
+          )}
+        </group>
+        {/* Magazine Side Table + Colorful Stacks */}
+        <group position={[-0.98, 0, 0.04]}>
+          <mesh position={[0, 0.44, 0]} castShadow>
+            <cylinderGeometry args={[0.28, 0.26, 0.045, 18]} />
+            <meshStandardMaterial map={pbr.terrazzoStone.map} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.032, 0.08, 0.42, 12]} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#334155" metalness={0.55} />
+          </mesh>
+          <RoundedBox args={[0.24, 0.03, 0.18]} radius={0.005} position={[0, 0.475, 0]} rotation={[0, 0.3, 0]}>
+            <meshStandardMaterial color="#FFE66D" roughness={0.55} />
+          </RoundedBox>
+          <RoundedBox args={[0.22, 0.025, 0.16]} radius={0.005} position={[0.02, 0.502, -0.01]} rotation={[0, -0.2, 0]}>
+            <meshStandardMaterial color="#4ECDC4" roughness={0.55} />
+          </RoundedBox>
+        </group>
+      </group>
+
+      {/* 4. Office Filing Cabinets, Project Binders & Desktop Globe (Back-Left Wall) */}
+      <group position={[-6.1, 0.052, -7.52]}>
+        <RoundedBox args={[1.85, 0.88, 0.64]} radius={0.03} position={[0, 0.44, 0]} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={pbr.furnitureWalnut.map}
+            bumpMap={pbr.furnitureWalnut.bumpMap}
+            bumpScale={0.016}
+            roughness={0.6}
+          />
+        </RoundedBox>
+        {([-0.55, 0.0, 0.55] as const).map((dx) => (
+          <group key={dx} position={[dx, 0.44, 0.33]}>
+            <RoundedBox args={[0.48, 0.3, 0.025]} radius={0.01} position={[0, 0.18, 0]}>
+              <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#334155" roughness={0.5} />
+            </RoundedBox>
+            <RoundedBox args={[0.48, 0.3, 0.025]} radius={0.01} position={[0, -0.18, 0]}>
+              <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#334155" roughness={0.5} />
+            </RoundedBox>
+            <RoundedBox args={[0.14, 0.024, 0.03]} radius={0.006} position={[0, 0.22, 0.018]}>
+              <meshStandardMaterial color="#eab308" metalness={0.8} roughness={0.22} />
+            </RoundedBox>
+            <RoundedBox args={[0.14, 0.024, 0.03]} radius={0.006} position={[0, -0.14, 0.018]}>
+              <meshStandardMaterial color="#eab308" metalness={0.8} roughness={0.22} />
+            </RoundedBox>
+          </group>
+        ))}
+        {/* Standing Project Binders + Mini Desktop Globe */}
+        {([-0.68, -0.56, -0.44, -0.32] as const).map((bx, bi) => (
+          <RoundedBox
+            key={bx}
+            args={[0.08, 0.32, 0.24]}
+            radius={0.01}
+            position={[bx, 1.04, -0.05]}
+            castShadow
+          >
+            <meshStandardMaterial
+              color={['#0d9488', '#f59e0b', '#e11d48', '#3b82f6'][bi]}
+              bumpMap={pbr.cottonKnit.bumpMap}
+              roughness={0.62}
+            />
+          </RoundedBox>
+        ))}
+        {/* Mini Desktop Globe */}
+        <group position={[0.48, 0.88, 0]}>
+          <mesh position={[0, 0.04, 0]}>
+            <cylinderGeometry args={[0.09, 0.11, 0.06, 14]} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#eab308" metalness={0.75} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <sphereGeometry args={[0.14, 18, 16]} />
+            <meshStandardMaterial color="#38bdf8" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} rotation={[0.3, 0, 0.25]}>
+            <torusGeometry args={[0.17, 0.012, 8, 22, Math.PI * 1.25]} />
+            <meshStandardMaterial color="#eab308" metalness={0.8} roughness={0.25} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 5. Creative Studio Softbox Key Light & Tripod Camera (Click Softbox to Toggle Light!) */}
+      <group
+        position={[3.55, 0.052, -4.65]}
+        rotation={[0, 0.65, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!canTriggerClick(e.delta)) return;
+          const next = !softboxOn;
+          setSoftboxOn(next);
+          onActionToast(
+            lang === 'id'
+              ? next
+                ? 'Lampu Softbox Studio: Menyala Terang!'
+                : 'Lampu Softbox Studio: Dimatikan.'
+              : next
+                ? 'Studio Softbox Key Light: ON!'
+                : 'Studio Softbox Key Light: OFF.',
+          );
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <mesh position={[0, 1.0, 0]}>
+          <cylinderGeometry args={[0.42, 0.42, 2.0, 10]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        {/* Tripod Stand */}
+        {([0, 2.09, 4.18] as const).map((a) => (
+          <mesh
+            key={a}
+            position={[Math.cos(a) * 0.16, 0.28, Math.sin(a) * 0.16]}
+            rotation={[Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.015, 0.015, 0.65, 8]} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#18181b" metalness={0.65} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.98, 0]} castShadow>
+          <cylinderGeometry args={[0.02, 0.024, 1.15, 10]} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#18181b" metalness={0.65} />
+        </mesh>
+        {/* Softbox Diffuser Hood */}
+        <group position={[0, 1.62, 0]} rotation={[0.22, 0, 0]}>
+          <RoundedBox args={[0.64, 0.48, 0.24]} radius={0.03} castShadow>
+            <meshStandardMaterial map={pbr.darkSlateGrain.map} color="#18181b" roughness={0.6} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.125]}>
+            <planeGeometry args={[0.56, 0.4]} />
+            <meshStandardMaterial
+              color="#ffffff"
+              emissive="#fef9c3"
+              emissiveIntensity={softboxOn ? 1.4 : 0.04}
+              roughness={0.2}
+            />
+          </mesh>
+          {softboxOn && <pointLight position={[0, 0, 0.35]} color="#fffbeb" intensity={nightMode ? 3.2 : 1.1} distance={6.5} />}
+        </group>
+      </group>
+
+      {/* 6. West Wall Cork Pinboard with Colorful Sticky Notes */}
+      <group position={[-9.88, 1.72, -4.0]} rotation={[0, Math.PI / 2, 0]}>
+        <RoundedBox args={[1.65, 1.05, 0.06]} radius={0.02} castShadow>
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.65} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.032]}>
+          <planeGeometry args={[1.5, 0.9]} />
+          <meshStandardMaterial map={pbr.wovenRattan.map} color="#d4a373" roughness={0.9} />
+        </mesh>
+        {(
+          [
+            [-0.45, 0.18, '#FFE66D'],
+            [-0.12, 0.2, '#4ECDC4'],
+            [0.24, 0.15, '#fda4af'],
+            [-0.36, -0.15, '#bae6fd'],
+            [0.08, -0.18, '#fde68a'],
+            [0.44, -0.12, '#c4b5fd'],
+          ] as const
+        ).map(([nx, ny, ncol], ni) => (
+          <mesh key={ni} position={[nx, ny, 0.038]} rotation={[0, 0, (ni % 2 === 0 ? 1 : -1) * 0.08]}>
+            <planeGeometry args={[0.24, 0.22]} />
+            <meshStandardMaterial color={ncol} roughness={0.7} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* 7. Entrance Coat/Hat Stand (East of Doorway) & Office Bin (West of Doorway) */}
+      <group position={[2.25, 0.052, 1.38]}>
+        <mesh position={[0, 0.04, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.24, 0.05, 16]} />
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 0.88, 0]} castShadow>
+          <cylinderGeometry args={[0.028, 0.036, 1.72, 10]} />
+          <meshStandardMaterial map={pbr.furnitureWalnut.map} roughness={0.62} />
+        </mesh>
+        {([0, 1.57, 3.14, 4.71] as const).map((a) => (
+          <mesh
+            key={a}
+            position={[Math.cos(a) * 0.11, 1.58, Math.sin(a) * 0.11]}
+            rotation={[Math.sin(a) * 0.65, 0, -Math.cos(a) * 0.65]}
+          >
+            <cylinderGeometry args={[0.012, 0.014, 0.24, 8]} />
+            <meshStandardMaterial map={pbr.brushedMetal.map} color="#eab308" metalness={0.7} />
+          </mesh>
+        ))}
+      </group>
+      <group position={[-2.15, 0.052, 1.38]}>
+        <mesh position={[0, 0.24, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.13, 0.46, 16]} />
+          <meshStandardMaterial map={pbr.brushedMetal.map} color="#475569" metalness={0.55} roughness={0.38} />
+        </mesh>
+      </group>
 
       {/* === SUNLIT OUTDOOR BISTRO CAFE TABLE + 2 CLICKABLE RATTAN CHAIRS === */}
       <OutdoorBistroCorner
