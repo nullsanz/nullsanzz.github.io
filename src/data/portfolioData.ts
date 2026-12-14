@@ -228,10 +228,10 @@ export const SOFTWARE_PROJECTS: ProjectItem[] = [
     tags: ['Node.js', 'Baileys', 'Gemini AI', 'Truecaller', 'Puppeteer', 'Firebase'],
     footerDomain: '3 GC + Saluran',
     ctaLabel: { id: 'SALURAN RESMI ➔', en: 'OFFICIAL CHANNEL ➔' },
-    ctaUrl: 'https://whatsapp.com/channel/0029Vb8paaO6buMC6R2RoL2T',
+    ctaUrl: 'https://whatsapp.com/channel/0029Vb9OREZ1yT28rNMac13B',
     ctaBg: '#FFE66D',
     communityLinks: [
-      { label: 'Saluran WA', url: 'https://whatsapp.com/channel/0029Vb8paaO6buMC6R2RoL2T', accent: '#FF6B6B' },
+      { label: 'Saluran WA', url: 'https://whatsapp.com/channel/0029Vb9OREZ1yT28rNMac13B', accent: '#FF6B6B' },
       { label: 'Grup WA 1', url: 'https://chat.whatsapp.com/Kf7eyeg3kcJFTt69HCPhh1' },
       { label: 'Grup WA 2', url: 'https://chat.whatsapp.com/FrMMZ3MRF0AFZDPoZSnEH0' },
       { label: 'Grup WA 3', url: 'https://chat.whatsapp.com/CZoXRjchOKwFRCoLPelTsK' },
